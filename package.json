@@ -62,7 +62,7 @@
   "devDependencies": {
     "@eclipse-glsp/dev": "workspace:*",
     "@types/node": "24.x",
-    "concurrently": "^9.2.1",
+    "concurrently": "^9.2.5",
     "nodemon": "^3.1.14",
     "reflect-metadata": "^0.2.2",
     "typescript": "^7.0.2"

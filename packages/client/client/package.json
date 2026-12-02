@@ -49,6 +49,7 @@
     "watch": "tsc -w"
   },
   "dependencies": {
+    "@eclipse-glsp/protocol": "workspace:*",
     "@eclipse-glsp/sprotty": "workspace:*",
     "@vscode/codicons": "^0.0.44",
     "autocompleter": "^9.1.2",
