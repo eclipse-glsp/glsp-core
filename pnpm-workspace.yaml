@@ -36,21 +36,6 @@ publicHoistPattern:
     # type stubs are compile-time-only dev tooling; hoist them all so `@types/<x>` resolves at the root
     - '@types/*'
 
-# Force-resolve vulnerable transitive deps to patched versions (pnpm audit advisories).
-# All are minimum floors (>=), not forced downgrades — they only lift transitives that
-# resolve below the patched range.
-overrides:
-    # serialize-javascript XSS (GHSA-5c6j-r48x-rmvq high, GHSA-qj8w-gfj5-8c6v moderate)
-    serialize-javascript: '>=7.0.5'
-    # js-yaml special-char handling (GHSA-h67p-54hq-rp68)
-    js-yaml: '>=4.1.2'
-    # jsdiff ReDoS (GHSA-73rr-hh4g-fpgx)
-    diff: '>=8.0.3'
-    # shell-quote command injection (GHSA-g4rg-993r-mgx7)
-    shell-quote: '>=1.8.4'
-    # uuid bounds-check fix (GHSA-w5hq-g745-h8pq)
-    uuid: '>=11.1.1'
-
 # Deps allowed to run install/build scripts (pnpm >=11 replaces onlyBuiltDependencies).
 allowBuilds:
     esbuild: true
@@ -61,3 +46,7 @@ allowBuilds:
 # Min age (minutes) of dependency versions to install — supply-chain hardening. 4320 = 72h.
 minimumReleaseAge: 4320
 minimumReleaseAgeIgnoreMissingTime: false
+
+overrides:
+    # nodemon (latest 3.1.14) still pins minimatch ^10, which has ReDoS advisories (GHSA-g3hv-wv3j-v5gx, GHSA-c859-jr93-m5j4)
+    'nodemon>minimatch': '^11.0.9'

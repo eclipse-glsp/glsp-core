@@ -57,10 +57,11 @@
     "prepublishOnly": "pnpm build"
   },
   "dependencies": {
+    "@eclipse-glsp/protocol": "workspace:*",
     "@eclipse-glsp/server": "workspace:*",
-    "@hono/node-server": "^1.19.9",
-    "@modelcontextprotocol/sdk": "^1.29.0",
-    "zod": "^4.0.0"
+    "@hono/node-server": "^2.1.11",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.6"
   },
   "peerDependencies": {
     "inversify": "^6.1.3",
