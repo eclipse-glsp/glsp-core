@@ -44,6 +44,28 @@ export const labelEditToolSuiteCases = {
             expect(await node.label).toBe('New Label');
         }
     },
+    reopenRightAfterClose: {
+        title: 'should keep a label editor open that was opened right after closing another',
+        run: async workflow => {
+            const push = await workflow.app.graph.getNodeByLabel(TaskManualNodes.pushLabel, TaskManual);
+            const rflwt = await workflow.app.graph.getNodeByLabel(TaskManualNodes.rflwtLabel, TaskManual);
+            const labelEditor = workflow.app.labelEditor;
+
+            await push.click();
+            await push.page.keyboard.press('F2');
+            await labelEditor.waitForVisible();
+            await push.page.keyboard.press('Escape');
+            await labelEditor.waitForHidden();
+
+            await rflwt.click();
+            await rflwt.page.keyboard.press('F2');
+            await labelEditor.waitForVisible();
+            // Wait past the 200 ms blur timer of the first editor
+            await rflwt.page.waitForTimeout(500);
+
+            expect(await labelEditor.isVisible()).toBe(true);
+        }
+    },
     rejectEmptyText: {
         title: 'should not allow empty text',
         run: async workflow => {
@@ -74,6 +96,7 @@ export function defineLabelEditToolSuite(test: WorkflowTest, options?: LabelEdit
         const suite = workflowSuite(test, 'labelEditTool', labelEditToolSuiteCases, options);
         test(...suite.args('rename'));
         test(...suite.args('renameByKeyboard'));
+        test(...suite.args('reopenRightAfterClose'));
         test(...suite.args('rejectEmptyText'));
         suite.done();
     });
