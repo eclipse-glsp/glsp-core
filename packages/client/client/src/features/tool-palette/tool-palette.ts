@@ -39,7 +39,7 @@ import { FocusTracker } from '../../base/focus/focus-tracker';
 import { messages, repeatOnMessagesUpdated } from '../../base/messages';
 import { IDiagramStartup } from '../../base/model/diagram-loader';
 import { EnableDefaultToolsAction, EnableToolsAction } from '../../base/tool-manager/tool';
-import { GLSPAbstractUIExtension } from '../../base/ui-extension/ui-extension';
+import { CSS_HIDDEN_EXTENSION_CLASS, GLSPAbstractUIExtension } from '../../base/ui-extension/ui-extension';
 import { IDebugManager } from '../debug/debug-manager';
 import { IGridManager } from '../grid/grid-manager';
 import { MouseDeleteTool } from '../tools/deletion/delete-tool';
@@ -175,7 +175,7 @@ export class ToolPalette extends GLSPAbstractUIExtension implements IActionHandl
      */
     protected updateMinimizePaletteButtonVisibility(): void {
         if (this.toggleButton) {
-            this.toggleButton.hidden = this.editorContext.isReadonly;
+            this.toggleButton.classList.toggle(CSS_HIDDEN_EXTENSION_CLASS, this.editorContext.isReadonly);
         }
     }
 
