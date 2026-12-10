@@ -166,6 +166,17 @@ export class ToolPalette extends GLSPAbstractUIExtension implements IActionHandl
             baseDiv.insertBefore(toggleButton, baseDiv.firstChild);
         }
         this.toggleButton = toggleButton;
+        this.updateMinimizePaletteButtonVisibility();
+    }
+
+    /**
+     * Hides the minimize toggle while the diagram is read-only. The toggle is a sibling of the palette's
+     * container in the base div, so hiding the palette does not hide it.
+     */
+    protected updateMinimizePaletteButtonVisibility(): void {
+        if (this.toggleButton) {
+            this.toggleButton.hidden = this.editorContext.isReadonly;
+        }
     }
 
     protected updateMinimizePaletteButtonTooltip(button: HTMLDivElement): void {
@@ -456,6 +467,7 @@ export class ToolPalette extends GLSPAbstractUIExtension implements IActionHandl
         this.actionDispatcher.dispatch(
             SetUIExtensionVisibilityAction.create({ extensionId: ToolPalette.ID, visible: !this.editorContext.isReadonly })
         );
+        this.updateMinimizePaletteButtonVisibility();
     }
 
     protected clearOnEscape(event: KeyboardEvent): void {
