@@ -1,10 +1,11 @@
 name: PR Preview Remove
 
-# SECURITY: This workflow uses `pull_request_target`, which has access to secrets.
+# SECURITY: This workflow runs in a trusted context and holds the deployment token.
 # It is safe because:
-# 1. It only triggers on pull request close, not on open or synchronize
-# 2. It only checks out the base branch, never the pull request code
-# 3. It never executes any script from the repository
+# 1. It is triggered by PR Preview Close (pr-preview-close.yml), which runs without secrets
+# 2. It never checks out or runs code from the pull request, and reads no artifact from it
+# 3. The pull request is resolved through the GitHub API by the head commit of the triggering run,
+#    so a tampered close workflow in a fork can only remove the preview of its own pull request
 # 4. `GH_DEPLOY_TOKEN` is scoped to the separate `eclipse-glsp/glsp-previews` repository, so it
 #    cannot write to `glsp-core`, and the `GITHUB_TOKEN` has no write access to repository contents
 #
@@ -13,8 +14,9 @@ name: PR Preview Remove
 # execute arbitrary code with access to the deployment token.
 
 on:
-  pull_request_target:
-    types: [closed]
+  workflow_run:
+    workflows: ['PR Preview Close']
+    types: [completed]
 
 permissions:
   contents: read
@@ -32,8 +34,30 @@ env:
 jobs:
   remove:
     name: Remove Preview
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-22.04
     steps:
+      # `workflow_run.pull_requests` only lists open pull requests, so the closed one is looked up
+      # by its head branch and matched on the head commit of the triggering run.
+      - name: Resolve PR
+        id: pr
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const { data: pulls } = await github.rest.pulls.list({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'closed',
+              head: `${run.head_repository.owner.login}:${run.head_branch}`,
+              sort: 'updated',
+              direction: 'desc'
+            });
+            const pull = pulls.find(candidate => candidate.head.sha === run.head_sha);
+            if (!pull) {
+              throw new Error(`No closed pull request for ${run.head_repository.full_name}@${run.head_sha}`);
+            }
+            core.setOutput('number', pull.number);
       # Only needed because the deploy action expects to run inside a git repository. The checked
       # out content is never used. `persist-credentials: false` keeps the `GITHUB_TOKEN` auth header
       # from overriding the deployment token when pushing to the preview repository.
@@ -54,8 +78,8 @@ jobs:
           repository-name: ${{ env.DEPLOY_REPOSITORY }}
           branch: ${{ env.DEPLOY_BRANCH }}
           folder: empty-preview
-          target-folder: ${{ env.PREVIEW_DIR }}/pr-${{ github.event.pull_request.number }}
-          commit-message: Remove preview for pull request ${{ github.event.pull_request.number }}
+          target-folder: ${{ env.PREVIEW_DIR }}/pr-${{ steps.pr.outputs.number }}
+          commit-message: Remove preview for pull request ${{ steps.pr.outputs.number }}
           force: false
           git-config-name: github-actions[bot]
           git-config-email: github-actions[bot]@users.noreply.github.com
@@ -65,6 +89,6 @@ jobs:
         uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
         with:
           header: pr-preview
-          number: ${{ github.event.pull_request.number }}
+          number: ${{ steps.pr.outputs.number }}
           only_update: true
           message: '**Previews** removed, the pull request is closed.'
