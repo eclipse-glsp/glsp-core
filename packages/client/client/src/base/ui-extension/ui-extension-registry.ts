@@ -17,6 +17,7 @@
 import { IUIExtension, LazyInjector, MaybePromise, TYPES, UIExtensionRegistry } from '@eclipse-glsp/sprotty';
 import { inject, injectable } from 'inversify';
 import { IDiagramStartup } from '../model/diagram-loader';
+import { GLSPAbstractUIExtension } from './ui-extension';
 
 @injectable()
 export class GLSPUIExtensionRegistry extends UIExtensionRegistry implements IDiagramStartup {
@@ -29,5 +30,14 @@ export class GLSPUIExtensionRegistry extends UIExtensionRegistry implements IDia
 
     preLoadDiagram(): MaybePromise<void> {
         this.lazyInjector.getAll<IUIExtension>(TYPES.IUIExtension).forEach(extension => this.register(extension.id(), extension));
+    }
+
+    postModelInitialization(): MaybePromise<void> {
+        // Extensions shown before the first render were inserted into the base div that this render replaced
+        this.elements.forEach(extension => {
+            if (extension instanceof GLSPAbstractUIExtension) {
+                extension.reattachContainer();
+            }
+        });
     }
 }

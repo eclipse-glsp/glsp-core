@@ -104,6 +104,7 @@ export class StatusOverlay extends GLSPAbstractUIExtension implements IActionHan
     }
 
     handle(action: StatusAction): void {
+        this.reattachContainer();
         this.clearTimeout();
         if (action.severity === 'NONE') {
             this.clearStatus();

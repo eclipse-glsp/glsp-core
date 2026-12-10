@@ -14,7 +14,7 @@
  * SPDX-License-Identifier: EPL-2.0 OR GPL-2.0 WITH Classpath-exception-2.0
  ********************************************************************************/
 
-import { AbstractUIExtension, DisposableCollection } from '@eclipse-glsp/sprotty';
+import { AbstractUIExtension, DisposableCollection, GModelRoot } from '@eclipse-glsp/sprotty';
 import { injectable } from 'inversify';
 
 export const CSS_UI_EXTENSION_CLASS = 'ui-extension';
@@ -100,6 +100,26 @@ export abstract class GLSPAbstractUIExtension extends AbstractUIExtension {
 
     protected insertContainerIntoParent(container: HTMLElement, parent: HTMLElement): void {
         parent.insertBefore(container, parent.firstChild);
+    }
+
+    override show(root: Readonly<GModelRoot>, ...contextElementIds: string[]): void {
+        this.reattachContainer();
+        super.show(root, ...contextElementIds);
+    }
+
+    /**
+     * Puts the container back into its parent when it is no longer on the page. sprotty's first render
+     * replaces the base div, so a container inserted into it before that render is left detached.
+     * The {@link GLSPUIExtensionRegistry} calls it for every extension after the first render.
+     */
+    reattachContainer(): void {
+        if (!this.containerElement || this.containerElement.isConnected) {
+            return;
+        }
+        const parent = this.getParentContainer();
+        if (parent?.isConnected) {
+            this.insertContainerIntoParent(this.containerElement, parent);
+        }
     }
 
     protected override setContainerVisible(visible: boolean): void {

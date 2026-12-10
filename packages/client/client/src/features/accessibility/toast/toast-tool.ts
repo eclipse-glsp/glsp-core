@@ -69,6 +69,7 @@ export class Toast extends GLSPAbstractUIExtension implements IActionHandler, ID
         if (this.containerElement === undefined) {
             return;
         }
+        this.reattachContainer();
 
         this.containerElement.innerHTML = '';
 
