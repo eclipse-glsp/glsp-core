@@ -57,6 +57,10 @@ export class GlspEditLabelUI extends EditLabelUI {
         target.addEventListener('keydown', event => this.hideIfEscapeEvent(event));
         target.addEventListener('keyup', event => this.validateLabelIfContentChange(event, element.value));
         target.addEventListener('blur', () => {
+            // Without an element to give the focus back to, the blur only arrives after hide()
+            if (!this.isActive) {
+                return;
+            }
             window.clearTimeout(this.blurTimeout);
             this.blurTimeout = window.setTimeout(() => {
                 this.blurTimeout = undefined;
@@ -68,7 +72,7 @@ export class GlspEditLabelUI extends EditLabelUI {
 
     override hide(): void {
         super.hide();
-        // Hiding the focused input fires blur, so cancel after super.hide()
+        // Hiding the focused input can fire blur right away, so cancel after super.hide()
         window.clearTimeout(this.blurTimeout);
         this.blurTimeout = undefined;
     }
