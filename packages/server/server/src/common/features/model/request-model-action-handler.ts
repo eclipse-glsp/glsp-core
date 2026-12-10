@@ -91,9 +91,9 @@ export class RequestModelActionHandler implements ActionHandler {
     }
 
     protected handleModelLoadingError(error: unknown, monitor?: ProgressMonitor): void {
-        // In case of an error we end progress reporting and rethrow the error so
+        // In case of an error we clear the loading status, end progress reporting and rethrow the error so
         // that it can be handled by the default error handler
-        monitor?.end();
+        this.reportModelLoadingFinished(monitor);
         throw error;
     }
 }
