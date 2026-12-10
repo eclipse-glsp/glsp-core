@@ -15,6 +15,7 @@
  ********************************************************************************/
 import { describe, expect, it } from 'vitest';
 import { GLSPAbstractUIExtension } from './ui-extension';
+import { GLSPUIExtensionRegistry } from './ui-extension-registry';
 
 interface FakeElement {
     isConnected: boolean;
@@ -52,9 +53,6 @@ class TestExtension extends GLSPAbstractUIExtension {
     protected override getParentContainer(): HTMLElement | null {
         return this.parent as unknown as HTMLElement | null;
     }
-    reattach(): void {
-        this.reattachContainer();
-    }
 }
 
 describe('GLSPAbstractUIExtension', () => {
@@ -65,7 +63,7 @@ describe('GLSPAbstractUIExtension', () => {
             extension.setContainer(container);
             extension.parent = fakeElement(true);
 
-            extension.reattach();
+            extension.reattachContainer();
 
             expect(extension.parent.inserted).toEqual([container]);
             expect(container.isConnected).toBe(true);
@@ -76,7 +74,7 @@ describe('GLSPAbstractUIExtension', () => {
             extension.setContainer(fakeElement(true));
             extension.parent = fakeElement(true);
 
-            extension.reattach();
+            extension.reattachContainer();
 
             expect(extension.parent.inserted).toEqual([]);
         });
@@ -86,7 +84,7 @@ describe('GLSPAbstractUIExtension', () => {
             extension.setContainer(fakeElement(false));
             extension.parent = fakeElement(false);
 
-            extension.reattach();
+            extension.reattachContainer();
 
             expect(extension.parent.inserted).toEqual([]);
         });
@@ -95,9 +93,24 @@ describe('GLSPAbstractUIExtension', () => {
             const extension = new TestExtension();
             extension.parent = fakeElement(true);
 
-            extension.reattach();
+            extension.reattachContainer();
 
             expect(extension.parent.inserted).toEqual([]);
         });
+    });
+});
+
+describe('GLSPUIExtensionRegistry', () => {
+    it('should put the containers of registered extensions back after the first render', () => {
+        const registry = new GLSPUIExtensionRegistry([]);
+        const extension = new TestExtension();
+        const container = fakeElement(false);
+        extension.setContainer(container);
+        extension.parent = fakeElement(true);
+        registry.register(extension.id(), extension);
+
+        registry.postModelInitialization();
+
+        expect(extension.parent.inserted).toEqual([container]);
     });
 });

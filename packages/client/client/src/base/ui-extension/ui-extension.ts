@@ -110,8 +110,9 @@ export abstract class GLSPAbstractUIExtension extends AbstractUIExtension {
     /**
      * Puts the container back into its parent when it is no longer on the page. sprotty's first render
      * replaces the base div, so a container inserted into it before that render is left detached.
+     * The {@link GLSPUIExtensionRegistry} calls it for every extension after the first render.
      */
-    protected reattachContainer(): void {
+    reattachContainer(): void {
         if (!this.containerElement || this.containerElement.isConnected) {
             return;
         }

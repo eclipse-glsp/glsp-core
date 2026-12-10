@@ -103,11 +103,6 @@ export class Toast extends GLSPAbstractUIExtension implements IActionHandler, ID
         this.actionDispatcher.dispatch(SetUIExtensionVisibilityAction.create({ extensionId: Toast.ID, visible: true }));
     }
 
-    postModelInitialization(): void {
-        // A toast shown before the first render would otherwise stay detached until the next one
-        this.reattachContainer();
-    }
-
     values(obj: { [key: symbol]: ToastOptions }): ToastOptions[] {
         return Object.getOwnPropertySymbols(obj).map(s => obj[s]);
     }
