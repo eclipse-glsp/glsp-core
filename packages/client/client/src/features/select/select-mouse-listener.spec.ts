@@ -16,6 +16,8 @@
 import { Action, GNode, SelectAction } from '@eclipse-glsp/sprotty';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { GGraph } from '../../model';
+import { GResizeHandle, ResizeHandleLocation } from '../change-bounds/model';
+import { IChangeBoundsManager } from '../tools/change-bounds/change-bounds-manager';
 import { RankedSelectMouseListener } from './select-mouse-listener';
 
 function createRoot(...nodeIds: string[]): GGraph {
@@ -46,9 +48,9 @@ describe('RankedSelectMouseListener', () => {
     beforeAll(() => vi.stubGlobal('window', { navigator: { userAgent: 'Linux' } }));
     afterAll(() => vi.unstubAllGlobals());
 
-    it('should replace the selection on a plain click, whatever the selected flags say', () => {
+    it('should deselect all on a plain click, also elements whose selected flag is not set yet', () => {
         const root = createRoot('a', 'b');
-        // Stale flag: a is selected in the SelectionService, but its flag was not written yet
+        // No flag is set, as for an element whose select command is still queued
         const listener = new RankedSelectMouseListener();
 
         const actions = selectActions(listener.mouseDown(root.index.getById('b')!, mouseEvent()));
@@ -85,6 +87,28 @@ describe('RankedSelectMouseListener', () => {
         expect(actions[0].selectedElementsIDs).toEqual(['b']);
         expect(actions[0].deselectAll).toBe(false);
         expect(actions[0].deselectedElementsIDs).toEqual([]);
+    });
+
+    it('should keep the selection on a Ctrl-click on a resize handle after dragging the selection', () => {
+        const root = createRoot('a', 'b');
+        const nodeA = root.index.getById('a') as GNode;
+        const nodeB = root.index.getById('b') as GNode;
+        nodeA.selected = true;
+        nodeB.selected = true;
+        const handle = new GResizeHandle(ResizeHandleLocation.TopLeft);
+        handle.id = 'b-handle';
+        nodeB.add(handle);
+        const changeBoundsManager: Pick<IChangeBoundsManager, 'useSymmetricResize'> = { useSymmetricResize: () => true };
+        const listener = Object.assign(new RankedSelectMouseListener(), { changeBoundsManager });
+
+        // Dragging the selection leaves wasSelected set
+        listener.mouseDown(nodeA, mouseEvent());
+        listener.mouseMove(nodeA, mouseEvent());
+        listener.mouseUp(nodeA, mouseEvent());
+
+        expect(listener.mouseDown(handle, mouseEvent({ ctrlKey: true }))).toEqual([]);
+        const actions = selectActions(listener.mouseUp(handle, mouseEvent({ ctrlKey: true })));
+        expect(actions.every(action => !action.deselectAll && action.deselectedElementsIDs.length === 0)).toBe(true);
     });
 
     it('should deselect everything on a click on the canvas', () => {

@@ -38,7 +38,7 @@ import { IChangeBoundsManager } from '../tools/change-bounds/change-bounds-manag
  * A plain click, a click on the canvas and a click without drag on a selected element replace the selection
  * with `deselectAll`, which `SelectCommand` resolves when it runs. They do not use the elements collected by
  * sprotty's `collectElementsToDeselect`, whose `selected` flags can be stale while earlier commands are queued.
- * Only Ctrl/Cmd-clicks and routing handles still deselect what `collectElementsToDeselect` returns.
+ * Only a click on a routing handle still deselects what `collectElementsToDeselect` returns.
  */
 @injectable()
 export class RankedSelectMouseListener extends SelectMouseListener implements Ranked {
@@ -85,6 +85,12 @@ export class RankedSelectMouseListener extends SelectMouseListener implements Ra
             return [];
         }
         return super.handleButton(target, event);
+    }
+
+    override mouseDown(target: GModelElement, event: MouseEvent): (Action | Promise<Action>)[] {
+        // sprotty keeps wasSelected from an earlier click when a button or resize handle takes the mouse down
+        this.wasSelected = false;
+        return super.mouseDown(target, event);
     }
 
     override mouseUp(target: GModelElement, event: MouseEvent): (Action | Promise<Action>)[] {
