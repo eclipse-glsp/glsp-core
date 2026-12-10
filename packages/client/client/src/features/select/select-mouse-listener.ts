@@ -13,7 +13,18 @@
  *
  * SPDX-License-Identifier: EPL-2.0 OR GPL-2.0 WITH Classpath-exception-2.0
  ********************************************************************************/
-import { Action, BringToFrontAction, GModelElement, SelectAction, SelectMouseListener, TYPES } from '@eclipse-glsp/sprotty';
+import {
+    Action,
+    BringToFrontAction,
+    findParentByFeature,
+    GModelElement,
+    GRoutingHandle,
+    isCtrlOrCmd,
+    isSelectable,
+    SelectAction,
+    SelectMouseListener,
+    TYPES
+} from '@eclipse-glsp/sprotty';
 import { inject, injectable, optional } from 'inversify';
 import { Ranked } from '../../base/ranked';
 import { SelectableElement } from '../../utils/gmodel-util';
@@ -35,11 +46,14 @@ export class RankedSelectMouseListener extends SelectMouseListener implements Ra
         deselectedElements: GModelElement[],
         event: MouseEvent
     ): (Action | Promise<Action>)[] {
+        // A plain click replaces the selection when the command runs, since the selected flags read now
+        // can be stale while earlier commands are still queued. A routing handle keeps its edge selected.
+        const keepOthers = isCtrlOrCmd(event) || selectableTarget instanceof GRoutingHandle;
         const result: Action[] = [];
         result.push(
             SelectAction.create({
                 selectedElementsIDs: [selectableTarget.id],
-                deselectedElementsIDs: deselectedElements.map(e => e.id)
+                deselectedElementsIDs: keepOthers ? deselectedElements.map(e => e.id) : true
             })
         );
         result.push(BringToFrontAction.create([selectableTarget.id]));
@@ -55,7 +69,8 @@ export class RankedSelectMouseListener extends SelectMouseListener implements Ra
 
     protected override handleDeselectAll(deselectedElements: GModelElement[], event: MouseEvent): (Action | Promise<Action>)[] {
         const result: Action[] = [];
-        result.push(SelectAction.create({ selectedElementsIDs: [], deselectedElementsIDs: deselectedElements.map(e => e.id) }));
+        // Like a plain click, deselect what is selected when the command runs
+        result.push(SelectAction.setSelection([]));
         return result;
     }
 
@@ -65,5 +80,22 @@ export class RankedSelectMouseListener extends SelectMouseListener implements Ra
             return [];
         }
         return super.handleButton(target, event);
+    }
+
+    override mouseUp(target: GModelElement, event: MouseEvent): (Action | Promise<Action>)[] {
+        const selectableTarget = findParentByFeature(target, isSelectable);
+        if (
+            event.button === 0 &&
+            this.wasSelected &&
+            !this.hasDragged &&
+            selectableTarget !== undefined &&
+            !(selectableTarget instanceof GRoutingHandle)
+        ) {
+            // A click without drag on an element that looks selected selects only that element.
+            // Keeping the others would rely on selected flags that can be stale (see handleSelectTarget).
+            this.isMouseDown = false;
+            return [SelectAction.setSelection([selectableTarget.id])];
+        }
+        return super.mouseUp(target, event);
     }
 }
