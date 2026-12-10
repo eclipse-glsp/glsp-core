@@ -104,6 +104,7 @@ export class StatusOverlay extends GLSPAbstractUIExtension implements IActionHan
     }
 
     handle(action: StatusAction): void {
+        this.reattachContainer();
         this.clearTimeout();
         if (action.severity === 'NONE') {
             this.clearStatus();
@@ -120,5 +121,10 @@ export class StatusOverlay extends GLSPAbstractUIExtension implements IActionHan
 
     preInitialize(): Promise<void> {
         return this.actionDispatcher.dispatch(SetUIExtensionVisibilityAction.create({ extensionId: this.id(), visible: true }));
+    }
+
+    postModelInitialization(): void {
+        // A status shown before the first render would otherwise stay detached until the next one
+        this.reattachContainer();
     }
 }

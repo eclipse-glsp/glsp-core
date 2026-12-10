@@ -69,6 +69,7 @@ export class Toast extends GLSPAbstractUIExtension implements IActionHandler, ID
         if (this.containerElement === undefined) {
             return;
         }
+        this.reattachContainer();
 
         this.containerElement.innerHTML = '';
 
@@ -100,6 +101,11 @@ export class Toast extends GLSPAbstractUIExtension implements IActionHandler, ID
 
     preInitialize(): void {
         this.actionDispatcher.dispatch(SetUIExtensionVisibilityAction.create({ extensionId: Toast.ID, visible: true }));
+    }
+
+    postModelInitialization(): void {
+        // A toast shown before the first render would otherwise stay detached until the next one
+        this.reattachContainer();
     }
 
     values(obj: { [key: symbol]: ToastOptions }): ToastOptions[] {
