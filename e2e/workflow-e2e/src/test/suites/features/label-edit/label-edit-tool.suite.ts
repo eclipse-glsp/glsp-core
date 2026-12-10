@@ -66,6 +66,29 @@ export const labelEditToolSuiteCases = {
             expect(await labelEditor.isVisible()).toBe(true);
         }
     },
+    reopenRightAfterCloseWithoutFocus: {
+        title: 'should keep a label editor open that was opened right after closing another without a focused diagram',
+        run: async workflow => {
+            const push = await workflow.app.graph.getNodeByLabel(TaskManualNodes.pushLabel, TaskManual);
+            const rflwt = await workflow.app.graph.getNodeByLabel(TaskManualNodes.rflwtLabel, TaskManual);
+            const labelEditor = workflow.app.labelEditor;
+            const page = push.page;
+
+            // Without a focused element to return to, the input's blur only arrives after the editor closed
+            await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+            await (await push.children.label()).locate().dispatchEvent('dblclick', { detail: 2 });
+            await labelEditor.waitForVisible();
+            await page.keyboard.press('Escape');
+            await labelEditor.waitForHidden();
+
+            await (await rflwt.children.label()).locate().dispatchEvent('dblclick', { detail: 2 });
+            await labelEditor.waitForVisible();
+            // Wait past the 200 ms blur timer of the first editor
+            await page.waitForTimeout(500);
+
+            expect(await labelEditor.isVisible()).toBe(true);
+        }
+    },
     rejectEmptyText: {
         title: 'should not allow empty text',
         run: async workflow => {
@@ -97,6 +120,7 @@ export function defineLabelEditToolSuite(test: WorkflowTest, options?: LabelEdit
         test(...suite.args('rename'));
         test(...suite.args('renameByKeyboard'));
         test(...suite.args('reopenRightAfterClose'));
+        test(...suite.args('reopenRightAfterCloseWithoutFocus'));
         test(...suite.args('rejectEmptyText'));
         suite.done();
     });
