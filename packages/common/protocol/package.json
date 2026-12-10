@@ -47,6 +47,8 @@
   "exports": {
     ".": {
       "types": "./lib/index.d.ts",
+      "browser": "./lib/browser-index.js",
+      "node": "./lib/node-index.js",
       "default": "./lib/index.js"
     },
     "./di": {
@@ -80,7 +82,7 @@
   "dependencies": {
     "sprotty-protocol": "1.4.0",
     "uuid": "^14.0.0",
-    "vscode-jsonrpc": "8.2.0"
+    "vscode-jsonrpc": ">=8.2.0 <11.0.0"
   },
   "peerDependencies": {
     "inversify": "^6.1.3",

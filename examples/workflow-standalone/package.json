@@ -48,7 +48,7 @@
     "@eclipse-glsp-examples/workflow-glsp": "workspace:*",
     "@eclipse-glsp/client": "workspace:*",
     "reflect-metadata": "^0.2.2",
-    "vscode-jsonrpc": "8.2.0"
+    "vscode-jsonrpc": "10.0.2"
   },
   "devDependencies": {
     "esbuild": "^0.28.1",
