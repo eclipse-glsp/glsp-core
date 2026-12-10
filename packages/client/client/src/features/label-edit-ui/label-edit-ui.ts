@@ -23,6 +23,8 @@ export class GlspEditLabelUI extends EditLabelUI {
     @inject(EditorContextService)
     protected editorContextService: EditorContextService;
 
+    protected blurTimeout?: number;
+
     protected override initializeContents(containerElement: HTMLElement): void {
         super.initializeContents(containerElement);
         containerElement.classList.add(CSS_UI_EXTENSION_CLASS);
@@ -39,6 +41,36 @@ export class GlspEditLabelUI extends EditLabelUI {
                 }
             });
         });
+    }
+
+    /**
+     * Configures the input like {@link EditLabelUI}, but with a blur handler whose timer {@link hide} can cancel.
+     * The same input serves the next edit, so sprotty's uncancelled timer could close or apply that edit.
+     */
+    protected override configureAndAdd(element: HTMLInputElement | HTMLTextAreaElement, containerElement: HTMLElement): void {
+        element.style.visibility = 'hidden';
+        element.style.position = 'absolute';
+        element.style.top = '0px';
+        element.style.left = '0px';
+        // Typed as HTMLElement, since the overloads of the union only offer a plain Event
+        const target: HTMLElement = element;
+        target.addEventListener('keydown', event => this.hideIfEscapeEvent(event));
+        target.addEventListener('keyup', event => this.validateLabelIfContentChange(event, element.value));
+        target.addEventListener('blur', () => {
+            window.clearTimeout(this.blurTimeout);
+            this.blurTimeout = window.setTimeout(() => {
+                this.blurTimeout = undefined;
+                this.applyLabelEdit();
+            }, 200);
+        });
+        containerElement.appendChild(element);
+    }
+
+    override hide(): void {
+        super.hide();
+        // Hiding the focused input fires blur, so cancel after super.hide()
+        window.clearTimeout(this.blurTimeout);
+        this.blurTimeout = undefined;
     }
 
     protected override setContainerVisible(visible: boolean): void {
