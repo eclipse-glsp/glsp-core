@@ -1,0 +1,22 @@
+name: PR Preview Close
+
+# Only signals that a pull request was closed. It runs without secrets, and PR Preview Remove
+# (pr-preview-remove.yml) does the actual removal in a trusted context. This replaces a
+# `pull_request_target` trigger, which GitHub blocks on public repositories by default.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  close:
+    name: Signal Close
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Signal close
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: echo "Pull request $PR_NUMBER closed, PR Preview Remove takes over"
