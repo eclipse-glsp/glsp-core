@@ -68,6 +68,25 @@ export const selectSuiteCases = {
             });
         }
     },
+    selectOneOfMultiple: {
+        title: 'should keep only the clicked element of a multi-selection',
+        run: async workflow => {
+            const element1 = await workflow.app.graph.getNodeByLabel('Push', TaskManual);
+            const element2 = await workflow.app.graph.getNodeByLabel('RflWt', TaskManual);
+            await element1.select();
+            await element2.select({ modifiers: ['Control'] });
+            await expect(workflow.app.graph).toHaveSelected({
+                type: TaskManual,
+                elements: [element1, element2]
+            });
+
+            await element1.select();
+            await expect(workflow.app.graph).toHaveSelected({
+                type: TaskManual,
+                elements: [element1]
+            });
+        }
+    },
     selectAllByShortcut: {
         title: 'should allow to select all elements by using a shortcut',
         run: async workflow => {
@@ -110,6 +129,7 @@ export function defineSelectSuite(test: WorkflowTest, options?: SelectSuiteOptio
         test(...suite.args('selectSingle'));
         test(...suite.args('deselectOnNewSelection'));
         test(...suite.args('selectMultiple'));
+        test(...suite.args('selectOneOfMultiple'));
         test(...suite.args('selectAllByShortcut'));
         test(...suite.args('deselectByClickOutside'));
         suite.done();

@@ -34,6 +34,11 @@ import { IChangeBoundsManager } from '../tools/change-bounds/change-bounds-manag
 /**
  * Ranked select mouse listener that is executed before default mouse listeners when using the RankedMouseTool.
  * This ensures that default mouse listeners are working on a model that has selection changes already applied.
+ *
+ * A plain click, a click on the canvas and a click without drag on a selected element replace the selection
+ * with `deselectAll`, which `SelectCommand` resolves when it runs. They do not use the elements collected by
+ * sprotty's `collectElementsToDeselect`, whose `selected` flags can be stale while earlier commands are queued.
+ * Only Ctrl/Cmd-clicks and routing handles still deselect what `collectElementsToDeselect` returns.
  */
 @injectable()
 export class RankedSelectMouseListener extends SelectMouseListener implements Ranked {
