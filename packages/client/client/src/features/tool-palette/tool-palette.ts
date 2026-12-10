@@ -39,7 +39,7 @@ import { FocusTracker } from '../../base/focus/focus-tracker';
 import { messages, repeatOnMessagesUpdated } from '../../base/messages';
 import { IDiagramStartup } from '../../base/model/diagram-loader';
 import { EnableDefaultToolsAction, EnableToolsAction } from '../../base/tool-manager/tool';
-import { GLSPAbstractUIExtension } from '../../base/ui-extension/ui-extension';
+import { CSS_HIDDEN_EXTENSION_CLASS, GLSPAbstractUIExtension } from '../../base/ui-extension/ui-extension';
 import { IDebugManager } from '../debug/debug-manager';
 import { IGridManager } from '../grid/grid-manager';
 import { MouseDeleteTool } from '../tools/deletion/delete-tool';
@@ -166,6 +166,17 @@ export class ToolPalette extends GLSPAbstractUIExtension implements IActionHandl
             baseDiv.insertBefore(toggleButton, baseDiv.firstChild);
         }
         this.toggleButton = toggleButton;
+        this.updateMinimizePaletteButtonVisibility();
+    }
+
+    /**
+     * Hides the minimize toggle while the diagram is read-only. The toggle is a sibling of the palette's
+     * container in the base div, so hiding the palette does not hide it.
+     */
+    protected updateMinimizePaletteButtonVisibility(): void {
+        if (this.toggleButton) {
+            this.toggleButton.classList.toggle(CSS_HIDDEN_EXTENSION_CLASS, this.editorContext.isReadonly);
+        }
     }
 
     protected updateMinimizePaletteButtonTooltip(button: HTMLDivElement): void {
@@ -456,6 +467,7 @@ export class ToolPalette extends GLSPAbstractUIExtension implements IActionHandl
         this.actionDispatcher.dispatch(
             SetUIExtensionVisibilityAction.create({ extensionId: ToolPalette.ID, visible: !this.editorContext.isReadonly })
         );
+        this.updateMinimizePaletteButtonVisibility();
     }
 
     protected clearOnEscape(event: KeyboardEvent): void {
