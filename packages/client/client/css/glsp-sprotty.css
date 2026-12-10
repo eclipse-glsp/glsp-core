@@ -1,5 +1,5 @@
 /********************************************************************************
- * Copyright (c) 2019-2023 EclipseSource and others.
+ * Copyright (c) 2019-2026 EclipseSource and others.
  *
  * This program and the accompanying materials are made available under the
  * terms of the Eclipse Public License v. 2.0 which is available at
@@ -30,11 +30,14 @@
     background: none;
 }
 
+/* The zero-sized div sprotty measures the model in. Clip its content so it neither paints nor takes clicks outside the box. */
 .sprotty-hidden {
     display: block;
     position: absolute;
     width: 0px;
     height: 0px;
+    overflow: hidden;
+    pointer-events: none;
 }
 
 .sprotty-popup {
