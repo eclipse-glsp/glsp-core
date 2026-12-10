@@ -41,7 +41,7 @@ export class GEdge extends SEdgeImpl implements ArgsAware {
     args?: Args;
 
     override localToParent(point: Point | Bounds): Bounds {
-        const bounds = getRouteBounds(this.routingPoints);
+        const bounds = routeOrigin(this.routingPoints);
         const result = {
             x: point.x + bounds.x,
             y: point.y + bounds.y,
@@ -56,7 +56,7 @@ export class GEdge extends SEdgeImpl implements ArgsAware {
     }
 
     override parentToLocal(point: Point | Bounds): Bounds {
-        const bounds = getRouteBounds(this.routingPoints);
+        const bounds = routeOrigin(this.routingPoints);
         const result = {
             x: point.x - bounds.x,
             y: point.y - bounds.y,
@@ -69,4 +69,12 @@ export class GEdge extends SEdgeImpl implements ArgsAware {
         }
         return result;
     }
+}
+
+/**
+ * The top-left corner of an edge's routing points, which its children are positioned relative to.
+ * Without routing points `getRouteBounds` returns NaN, so the origin is used instead.
+ */
+function routeOrigin(routingPoints: Point[]): Point {
+    return routingPoints.length > 0 ? getRouteBounds(routingPoints) : Point.ORIGIN;
 }
