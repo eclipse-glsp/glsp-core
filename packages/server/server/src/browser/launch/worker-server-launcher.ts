@@ -14,11 +14,13 @@
  * SPDX-License-Identifier: EPL-2.0 OR GPL-2.0 WITH Classpath-exception-2.0
  ********************************************************************************/
 
+import { WorkerMessageReader, WorkerMessageTarget, WorkerMessageWriter } from '@eclipse-glsp/protocol';
 import { injectable } from 'inversify';
 import * as jsonrpc from 'vscode-jsonrpc/browser';
 import { JsonRpcGLSPServerLauncher, JsonRpcServerInstance, MaybePromise } from '../../common';
 export interface WorkerLaunchOptions {
-    context?: Worker;
+    /** The end of the pipe to the client, such as a transferred `MessagePort`. Defaults to the worker's global scope. */
+    context?: WorkerMessageTarget;
 }
 
 export const WORKER_START_UP_COMPLETE_MSG = '[GLSP-Server]:Startup completed.';
@@ -34,7 +36,7 @@ export class WorkerServerLauncher extends JsonRpcGLSPServerLauncher<WorkerLaunch
         this.connection = this.createConnection(options);
         this.createServerInstance(this.connection);
         this.logger.info('GLSP server worker connection established');
-        postMessage(WORKER_START_UP_COMPLETE_MSG);
+        (options.context ?? self).postMessage(WORKER_START_UP_COMPLETE_MSG);
         return new Promise((resolve, rejects) => {
             this.connection?.onClose(() => resolve(undefined));
             this.connection?.onError(error => rejects(error));
@@ -47,9 +49,8 @@ export class WorkerServerLauncher extends JsonRpcGLSPServerLauncher<WorkerLaunch
     }
 
     protected createConnection(options: WorkerLaunchOptions): jsonrpc.MessageConnection {
-        return jsonrpc.createMessageConnection(
-            new jsonrpc.BrowserMessageReader(options.context ?? self),
-            new jsonrpc.BrowserMessageWriter(options.context ?? self)
-        );
+        const target = options.context ?? self;
+        const reader = new WorkerMessageReader(target);
+        return jsonrpc.createMessageConnection(reader, new WorkerMessageWriter(target, reader));
     }
 }
