@@ -38,8 +38,9 @@ export class RequestMarkersHandler implements ActionHandler {
         }
 
         const modelElements = this.modelState.index.getAll(elementIDs);
-        const markers = await this.validator.validate(modelElements, action.reason ?? MarkersReason.BATCH);
+        const reason = action.reason ?? MarkersReason.BATCH;
+        const markers = await this.validator.validate(modelElements, reason);
 
-        return [SetMarkersAction.create(markers)];
+        return [SetMarkersAction.create(markers, { reason })];
     }
 }
