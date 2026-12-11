@@ -29,7 +29,7 @@ import {
     releaseExists,
     validateGitDirectory
 } from '../../util';
-import { checkGHCli, configureEnv, getChangeLogChanges } from './common';
+import { JAVAX_REPOS, checkGHCli, configureEnv, getChangeLogChanges, isJavaxVersion } from './common';
 
 interface TagCmdOptions {
     repoDir: string;
@@ -43,7 +43,7 @@ export const TagCommand = baseCommand()
     .description(
         'Push the signed release tag v<version> on the merge commit of the release PR, which starts publishing, and create the GitHub release'
     )
-    .argument('<version>', 'The released version, e.g. 2.9.0')
+    .argument('<version>', 'The released version, e.g. 2.9.0 or 2.9.0.javax')
     .option('-v, --verbose', 'Enable verbose (debug) log output', false)
     .option('-r, --repoDir <repoDir>', 'Path to the component repository', validateGitDirectory, process.cwd())
     .option('-d, --draft', 'Create the GitHub release as a draft', false)
@@ -60,17 +60,21 @@ export interface TagOptions {
     dryRun?: boolean;
 }
 
-/** Tags the merge commit of `release-v<version>` and creates the GitHub release. Skips what already exists, so it can be rerun. */
+/** Tags the merge commit of `release-v<version>` and creates the GitHub release (none for javax). Skips what already exists, so it can be rerun. */
 export async function tagRelease({ repoDir, version, draft = false, dryRun = false }: TagOptions): Promise<void> {
-    // matches the tags publish.yml accepts; the version also ends up in shell commands
-    if (!/^\d+\.\d+\.\d+$/.test(version)) {
-        throw new Error(`Expected a release version like 2.9.0, got '${version}'.`);
+    // matches the tags the publishing workflows accept; the version also ends up in shell commands
+    const javax = isJavaxVersion(version);
+    if (!javax && !/^\d+\.\d+\.\d+$/.test(version)) {
+        throw new Error(`Expected a release version like 2.9.0 or 2.9.0.javax, got '${version}'.`);
     }
     checkGHCli();
     const slug = getGitHubSlug(repoDir);
     const repo = slug.split('/')[1];
     if (!GLSPRepo.is(repo)) {
         throw new Error(`${slug} is not a GLSP repository.`);
+    }
+    if (javax && !JAVAX_REPOS.includes(repo)) {
+        throw new Error(`Only ${JAVAX_REPOS.join(' and ')} have javax releases, not ${repo}.`);
     }
     const tag = `v${version}`;
     const pr = findMergedPullRequest(slug, `release-v${version}`);
@@ -95,7 +99,10 @@ export async function tagRelease({ repoDir, version, draft = false, dryRun = fal
         LOGGER.info(`Skipping the tag: ${tag} is already pushed and verified`);
     }
 
-    if (dryRun) {
+    if (javax) {
+        // javax releases never got a GitHub release; the mainline release stays the only one listed
+        LOGGER.info(`Skipping the GitHub release: javax releases get none`);
+    } else if (dryRun) {
         LOGGER.info(`Dry run: the GitHub release ${tag} would get these notes:\n\n${notes}`);
     } else if (releaseExists(slug, tag)) {
         LOGGER.info(`Skipping the GitHub release: ${tag} already has one`);

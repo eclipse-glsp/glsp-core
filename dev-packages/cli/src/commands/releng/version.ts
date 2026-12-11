@@ -30,7 +30,16 @@ import {
     replaceInFile,
     validateGitDirectory
 } from '../../util';
-import { GLSPRepo, RelengCmdOptions, RelengOptions, VersionType, asMvnVersion, configureEnv, isNextVersion } from './common';
+import {
+    GLSPRepo,
+    RelengCmdOptions,
+    RelengOptions,
+    VersionType,
+    asMvnVersion,
+    configureEnv,
+    isNextVersion,
+    javaxBaseVersion
+} from './common';
 interface SetVersionsCmdOptions extends RelengCmdOptions {}
 
 export const VersionCommand = baseCommand()
@@ -239,7 +248,8 @@ function setVersionEclipseClient(options: JavaSetVersionOptions): void {
     setVersionNpm({
         ...options,
         repoDir: clientPath,
-        version: options.version,
+        // the javax variant only differs on the server side; its client keeps the mainline version and dependencies
+        version: javaxBaseVersion(options.version),
         workspacePackages: getWorkspacePackages(path.join(options.repoDir, 'client'), true)
     });
     cd(options.repoDir);
