@@ -29,7 +29,7 @@ import {
     releaseExists,
     validateGitDirectory
 } from '../../util';
-import { JAVAX_REPOS, checkGHCli, configureEnv, getChangeLogChanges, isJavaxVersion } from './common';
+import { checkGHCli, checkJavaxRepo, configureEnv, getChangeLogChanges, isJavaxVersion } from './common';
 
 interface TagCmdOptions {
     repoDir: string;
@@ -73,9 +73,7 @@ export async function tagRelease({ repoDir, version, draft = false, dryRun = fal
     if (!GLSPRepo.is(repo)) {
         throw new Error(`${slug} is not a GLSP repository.`);
     }
-    if (javax && !JAVAX_REPOS.includes(repo)) {
-        throw new Error(`Only ${JAVAX_REPOS.join(' and ')} have javax releases, not ${repo}.`);
-    }
+    checkJavaxRepo(repo, version);
     const tag = `v${version}`;
     const pr = findMergedPullRequest(slug, `release-v${version}`);
     if (!pr?.mergeCommit?.oid) {

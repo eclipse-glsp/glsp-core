@@ -60,9 +60,7 @@ export namespace VersionType {
         validate(versionType, customVersion);
         LOGGER.debug(`Derive version for version type: ${versionType} with custom version: ${customVersion}`);
         if (versionType === 'custom') {
-            if (isJavaxVersion(customVersion!) && !JAVAX_REPOS.includes(options.repo)) {
-                throw new Error(`Only ${JAVAX_REPOS.join(' and ')} have javax releases, not ${options.repo}.`);
-            }
+            checkJavaxRepo(options.repo, customVersion!);
             if (GLSPRepo.isNpmRepo(options.repo) && !semver.valid(customVersion)) {
                 throw new Error(`Not a valid custom version: ${customVersion}`);
             }
@@ -178,6 +176,13 @@ export function isNextVersion(version: string): boolean {
 /** The repositories with a javax variant: released as `<x.y.z>.javax` from their `javax` branch. */
 export const JAVAX_REPOS: readonly GLSPRepo[] = ['glsp-server', 'glsp-eclipse-integration'];
 export const JAVAX_BRANCH = 'javax';
+
+/** Throws if `version` is a javax version but `repo` has no javax variant. */
+export function checkJavaxRepo(repo: GLSPRepo, version: string): void {
+    if (isJavaxVersion(version) && !JAVAX_REPOS.includes(repo)) {
+        throw new Error(`Only ${JAVAX_REPOS.join(' and ')} have javax releases, not ${repo}.`);
+    }
+}
 
 /** Whether the version is a javax release version, e.g. `2.9.0.javax`. */
 export function isJavaxVersion(version: string): boolean {

@@ -98,8 +98,8 @@ export async function prepareRelease(options: PrepareReleaseOptions): Promise<vo
     if (GLSPRepo.isNpmRepo(options.repo)) {
         options.workspacePackages = getWorkspacePackages(options.repoDir, true);
     }
-    if (options.repo === 'glsp-eclipse-integration' && isJavaxVersion(options.version)) {
-        checkJavaxJdk(options.repoDir);
+    if (isJavaxVersion(options.version)) {
+        checkJavaxBase(options.repoDir);
     }
     if (options.check) {
         checkPreconditions(options);
@@ -148,6 +148,16 @@ function checkPreconditions(options: PrepareReleaseOptions): void {
         if (p2RepositoryExists(`ide/p2/releases/${options.version}`)) {
             throw new Error(`Version '${options.version}' already exists in the p2 repository!`);
         }
+    }
+}
+
+// a release branch cut from the default branch would carry the whole mainline diff into javax
+function checkJavaxBase(repoDir: string): void {
+    exec(`git fetch origin ${JAVAX_BRANCH}`, { cwd: repoDir, silent: true });
+    try {
+        exec(`git merge-base --is-ancestor origin/${JAVAX_BRANCH} HEAD`, { cwd: repoDir, silent: true });
+    } catch {
+        throw new Error(`HEAD does not build on origin/${JAVAX_BRANCH}. Check out ${JAVAX_BRANCH} and add the picks there.`);
     }
 }
 
@@ -210,17 +220,6 @@ async function buildEclipseIntegration(options: PrepareReleaseOptions): Promise<
         errorMsg: 'Server build failed'
     });
     LOGGER.debug('Build successful');
-}
-
-// the javax branch pins Tycho 2.7.5, which aborts on JDK 21 with 'Unknown OSGi execution environment: JavaSE-21'
-function checkJavaxJdk(repoDir: string): void {
-    const mvnInfo = exec('mvn -v', { cwd: repoDir, silent: true });
-    const javaVersion = mvnInfo.match(/^Java version: (\d+)/m)?.[1];
-    if (javaVersion !== '17') {
-        throw new Error(
-            `The javax build needs JDK 17, but Maven uses JDK ${javaVersion ?? 'unknown'}. Point JAVA_HOME at a JDK 17 and rerun.`
-        );
-    }
 }
 
 function updateChangelog(options: PrepareReleaseOptions): void {
