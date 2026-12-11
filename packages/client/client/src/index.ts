@@ -232,6 +232,7 @@ export * from './features/validation/validation-modules';
 export * from './features/viewport/glsp-scroll-mouse-listener';
 export * from './features/viewport/origin-viewport';
 export * from './features/viewport/reposition';
+export * from './features/viewport/standalone-viewport-startup';
 export * from './features/viewport/viewport-handler';
 export * from './features/viewport/viewport-key-listener';
 export * from './features/viewport/viewport-modules';

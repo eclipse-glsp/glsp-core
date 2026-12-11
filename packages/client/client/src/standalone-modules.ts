@@ -21,6 +21,7 @@ import {
     GModelElement,
     IActionHandler,
     ICommand,
+    IContextMenuService,
     ILogger,
     KeyListener,
     MessageAction,
@@ -54,6 +55,15 @@ export const standaloneDefaultModule = new FeatureModule(
         configureActionHandler(context, UpdateProgressAction.KIND, FallbackActionHandler);
         configureActionHandler(context, EndProgressAction.KIND, FallbackActionHandler);
         bindAsService(context, TYPES.KeyListener, LayoutKeyListener);
+        // A standalone page has no context menu unless the application binds one, so the fallback stays silent.
+        if (isBound(TYPES.IContextMenuServiceProvider)) {
+            rebind(TYPES.IContextMenuServiceProvider).toProvider<IContextMenuService>(
+                ctx => async () =>
+                    ctx.container.isBound(TYPES.IContextMenuService)
+                        ? ctx.container.get<IContextMenuService>(TYPES.IContextMenuService)
+                        : { show: () => {} }
+            );
+        }
     },
     { featureId: Symbol('standaloneDefault') }
 );
