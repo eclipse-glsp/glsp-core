@@ -23,6 +23,7 @@ import * as jsonrpc from 'vscode-jsonrpc';
 import { WebSocket, WebSocketServer } from 'ws';
 import { JsonRpcGLSPServerLauncher } from '../../common/launch/jsonrpc-server-launcher';
 import { Logger } from '../../common/utils/logger';
+import { isLoopbackHost } from './loopback-host';
 
 export interface WebSocketServerOptions {
     host?: string;
@@ -71,7 +72,6 @@ export const CONNECTION_TOKEN_PARAMETER = 'token';
 export const CONNECTION_TOKEN_ENVIRONMENT_VARIABLE = 'GLSP_CONNECTION_TOKEN';
 
 const STATUS_UPGRADE_REQUIRED = 426;
-const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 
 @injectable()
 export class WebSocketServerLauncher extends JsonRpcGLSPServerLauncher<WebSocketServerOptions> {
@@ -128,7 +128,7 @@ export class WebSocketServerLauncher extends JsonRpcGLSPServerLauncher<WebSocket
             return;
         }
         this.httpServer = resolvedOptions.server;
-        this.allowedOrigins = (resolvedOptions.allowedOrigins ?? []).map(normalizeOrigin);
+        this.allowedOrigins = resolvedOptions.allowedOrigins ?? [];
         const token = resolvedOptions.connectionToken;
         this.connectionToken = token?.trim() ? token : undefined;
         this.server = new WebSocketServer({
@@ -190,7 +190,7 @@ export class WebSocketServerLauncher extends JsonRpcGLSPServerLauncher<WebSocket
     }
 
     /**
-     * Accepts upgrades from `http` and `https` origins on a loopback host (`localhost`, `127.0.0.1` or `[::1]`) on any
+     * Accepts upgrades from `http` and `https` origins on a loopback host on any
      * port, and from the {@link WebSocketServerOptions.allowedOrigins}. This prevents web pages of other origins from
      * connecting to a server that listens on localhost. Override to change the policy.
      *
@@ -247,7 +247,9 @@ export class WebSocketServerLauncher extends JsonRpcGLSPServerLauncher<WebSocket
     }
 
     override start(options: WebSocketServerOptions): MaybePromise<void> {
-        super.start(options);
+        // Validate before the launcher changes state or binds its HTTP server.
+        const allowedOrigins = options.allowedOrigins?.map(normalizeOrigin);
+        super.start({ ...options, allowedOrigins });
     }
 }
 
@@ -259,7 +261,7 @@ export class WebSocketServerLauncher extends JsonRpcGLSPServerLauncher<WebSocket
 export function isLoopbackOrigin(origin: string): boolean {
     try {
         const url = new URL(origin);
-        return (url.protocol === 'http:' || url.protocol === 'https:') && LOOPBACK_HOSTS.includes(url.hostname);
+        return (url.protocol === 'http:' || url.protocol === 'https:') && isLoopbackHost(url.hostname);
     } catch {
         return false;
     }

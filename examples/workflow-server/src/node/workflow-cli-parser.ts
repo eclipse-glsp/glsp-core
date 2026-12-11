@@ -14,10 +14,17 @@
  * SPDX-License-Identifier: EPL-2.0 OR GPL-2.0 WITH Classpath-exception-2.0
  ********************************************************************************/
 
-import { CliParser, createSocketCliParser, defaultSocketLaunchOptions, SocketLaunchOptions } from '@eclipse-glsp/server/node';
+import {
+    CliParser,
+    createSocketCliParser,
+    defaultSocketLaunchOptions,
+    normalizeOrigin,
+    SocketLaunchOptions
+} from '@eclipse-glsp/server/node';
 
 export interface WorkflowLaunchOptions extends SocketLaunchOptions {
     webSocket: boolean;
+    allowedOrigins?: string[];
 }
 
 export function createWorkflowCliParser<O extends WorkflowLaunchOptions = WorkflowLaunchOptions>(
@@ -25,5 +32,8 @@ export function createWorkflowCliParser<O extends WorkflowLaunchOptions = Workfl
 ): CliParser<O> {
     const parser = createSocketCliParser<O>(defaultOptions);
     parser.command.option('-w , --webSocket', 'Flag to use websocket launcher instead of default launcher', false);
+    parser.command.option('--allowedOrigins <origins>', 'Comma-separated browser origins accepted in addition to loopback origins', value =>
+        value.split(',').map(normalizeOrigin)
+    );
     return parser;
 }

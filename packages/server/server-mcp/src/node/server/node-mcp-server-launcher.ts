@@ -14,7 +14,7 @@
  * SPDX-License-Identifier: EPL-2.0 OR GPL-2.0 WITH Classpath-exception-2.0
  ********************************************************************************/
 
-import { Disposable } from '@eclipse-glsp/server';
+import { Disposable, isLoopbackHost } from '@eclipse-glsp/server/node';
 import { serve } from '@hono/node-server';
 import { injectable } from 'inversify';
 import * as http from 'http';
@@ -35,9 +35,7 @@ export const MCP_SERVER_READY_MSG = '[GLSP-MCP-Server]:Ready. ';
  * `127.0.0.0/8`. Any other value (`0.0.0.0`, `::`, LAN/public addresses) is non-loopback.
  * Used by {@link assertLoopbackOrAcknowledged} for the auth-footgun runtime check.
  */
-export function isLoopbackHost(host: string): boolean {
-    return host === 'localhost' || host === '::1' || /^127\./.test(host);
-}
+export { isLoopbackHost } from '@eclipse-glsp/server/node';
 
 /**
  * Refuse to bind on a non-loopback host unless the operator has acknowledged that traffic is

@@ -79,6 +79,17 @@ describe('test WebSocketServerLauncher', () => {
         expect(launcher.port).toBe(serverPort);
     });
 
+    it('rejects invalid allowed origins before binding and can start afterwards', async () => {
+        launcher = createLauncher();
+
+        expect(() => launcher!.start({ port: serverPort, path: serverPath, allowedOrigins: ['glsp.example.com'] })).toThrow();
+        expect(launcher.port).toBeUndefined();
+        await waitForReachable(serverPort, false);
+
+        launcher.start({ port: serverPort, path: serverPath, allowedOrigins: ['https://glsp.example.com'] });
+        await expect(launcher.listening).resolves.toMatchObject({ port: serverPort });
+    });
+
     it('releases the server socket again when a restarted launcher is shut down', async () => {
         launcher = createLauncher();
 
@@ -126,7 +137,8 @@ describe('test WebSocketServerLauncher', () => {
     it.each([
         ['without an origin', undefined],
         ['from a loopback origin', 'http://localhost:3000'],
-        ['from a 127.0.0.1 origin', 'http://127.0.0.1:3000']
+        ['from a 127.0.0.1 origin', 'http://127.0.0.1:3000'],
+        ['from another 127.0.0.0/8 origin', 'http://127.55.0.1:3000']
     ])('accepts connections %s', async (_name, origin) => {
         launcher = createLauncher();
         launcher.start({ port: serverPort, path: serverPath });
@@ -240,6 +252,7 @@ describe('isLoopbackOrigin', () => {
     it.each([
         ['http://localhost:12345', true],
         ['http://127.0.0.1:12345', true],
+        ['http://127.55.0.1:12345', true],
         ['http://localhost', true],
         ['https://localhost:8443', true],
         ['http://[::1]:12345', true],
@@ -247,6 +260,7 @@ describe('isLoopbackOrigin', () => {
         ['https://example.com', false],
         ['http://localhost.example.com', false],
         ['http://127.0.0.1.nip.io:12345', false],
+        ['http://127.example.com:12345', false],
         ['file://localhost', false],
         ['vscode-webview://abc', false],
         ['null', false],
