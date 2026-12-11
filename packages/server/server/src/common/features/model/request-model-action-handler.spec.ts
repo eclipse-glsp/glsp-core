@@ -14,31 +14,49 @@
  * SPDX-License-Identifier: EPL-2.0 OR GPL-2.0 WITH Classpath-exception-2.0
  ********************************************************************************/
 import { Action, RequestModelAction, StatusAction } from '@eclipse-glsp/protocol';
+import { Container, ContainerModule } from 'inversify';
 import { describe, expect, it } from 'vitest';
+import { ActionDispatcher } from '../../actions/action-dispatcher';
+import { Logger } from '../../utils/logger';
+import { ProgressService } from '../progress/progress-service';
+import { ModelState } from './model-state';
+import { ModelSubmissionHandler } from './model-submission-handler';
 import { RequestModelActionHandler } from './request-model-action-handler';
+import { SourceModelStorage } from './source-model-storage';
 
 describe('RequestModelActionHandler', () => {
-    it('should clear the loading status when loading the source model fails', async () => {
+    it('should replace the loading status with an error status when loading the source model fails', async () => {
         const dispatched: Action[] = [];
         let progressEnded = 0;
-        const handler = Object.assign(new RequestModelActionHandler(), {
-            logger: { debug: () => undefined },
-            modelState: { setAll: () => undefined },
-            sourceModelStorage: { loadSourceModel: () => Promise.reject(new Error('load failed')) },
-            actionDispatcher: {
-                dispatch: (action: Action) => {
-                    dispatched.push(action);
-                    return Promise.resolve();
-                }
-            },
-            progressService: { start: () => ({ end: () => progressEnded++ }) },
-            submissionHandler: { submitInitialModel: () => Promise.resolve([]) }
-        });
+        const container = new Container();
+        container.load(
+            new ContainerModule(bind => {
+                bind(Logger).toConstantValue({ debug: () => undefined } as unknown as Logger);
+                bind(ModelState).toConstantValue({ setAll: () => undefined } as unknown as ModelState);
+                bind(SourceModelStorage).toConstantValue({
+                    loadSourceModel: () => Promise.reject(new Error('load failed'))
+                } as unknown as SourceModelStorage);
+                bind(ActionDispatcher).toConstantValue({
+                    dispatch: (action: Action) => {
+                        dispatched.push(action);
+                        return Promise.resolve();
+                    }
+                } as unknown as ActionDispatcher);
+                bind(ProgressService).toConstantValue({ start: () => ({ end: () => progressEnded++ }) } as unknown as ProgressService);
+                bind(ModelSubmissionHandler).toConstantValue({
+                    submitInitialModel: () => Promise.resolve([])
+                } as unknown as ModelSubmissionHandler);
+            })
+        );
+        const handler = container.resolve(RequestModelActionHandler);
 
         await expect(handler.execute(RequestModelAction.create())).rejects.toThrow('load failed');
 
-        const statuses = dispatched.filter(StatusAction.is).map(status => status.severity);
-        expect(statuses).toEqual(['INFO', 'NONE']);
+        const statuses = dispatched.filter(StatusAction.is).map(status => [status.severity, status.message]);
+        expect(statuses).toEqual([
+            ['INFO', 'Model loading in progress'],
+            ['ERROR', 'Failed to load the model: load failed']
+        ]);
         expect(progressEnded).toBe(1);
     });
 });

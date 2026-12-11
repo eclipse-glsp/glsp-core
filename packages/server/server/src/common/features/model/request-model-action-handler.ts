@@ -91,9 +91,11 @@ export class RequestModelActionHandler implements ActionHandler {
     }
 
     protected handleModelLoadingError(error: unknown, monitor?: ProgressMonitor): void {
-        // In case of an error we clear the loading status, end progress reporting and rethrow the error so
-        // that it can be handled by the default error handler
-        this.reportModelLoadingFinished(monitor);
+        // The error goes back as the rejection of the request, which the client does not show, so an error status
+        // replaces the loading status before the error is rethrown.
+        const reason = error instanceof Error ? error.message : String(error);
+        this.actionDispatcher.dispatch(StatusAction.create(`Failed to load the model: ${reason}`, { severity: 'ERROR' }));
+        monitor?.end();
         throw error;
     }
 }
