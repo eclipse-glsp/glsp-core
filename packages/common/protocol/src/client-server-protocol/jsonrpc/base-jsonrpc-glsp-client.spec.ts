@@ -49,7 +49,8 @@ class StubMessageConnection implements MessageConnection {
     onProgress<P>(type: ProgressType<P>, token: string | number, handler: NotificationHandler<P>): Disposable {
         throw new Error('Method not implemented.');
     }
-    sendProgress<P>(type: ProgressType<P>, token: string | number, value: P): Promise<void> {
+    // vscode-jsonrpc 10 types the value as NoInfer<RequestParam<P>>, 8 as P
+    sendProgress<P>(type: ProgressType<P>, token: string | number, value: unknown): Promise<void> {
         throw new Error('Method not implemented.');
     }
     onUnhandledProgress = this.mockEvent;

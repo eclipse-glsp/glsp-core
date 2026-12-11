@@ -55,7 +55,7 @@
     "autocompleter": "^9.1.2",
     "file-saver": "^2.0.5",
     "snabbdom": "~3.5.1",
-    "vscode-jsonrpc": "8.2.0"
+    "vscode-jsonrpc": ">=8.2.0 <11.0.0"
   },
   "devDependencies": {
     "@types/file-saver": "^2.0.5",

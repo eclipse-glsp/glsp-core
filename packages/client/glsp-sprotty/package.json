@@ -52,7 +52,7 @@
     "snabbdom": "~3.5.1",
     "sprotty": "1.4.0",
     "sprotty-protocol": "1.4.0",
-    "vscode-jsonrpc": "8.2.0"
+    "vscode-jsonrpc": ">=8.2.0 <11.0.0"
   },
   "devDependencies": {
     "@types/jsdom": "^21.1.3",

@@ -2,3 +2,6 @@
 # Available via the `@eclipse-glsp/protocol/di` entry point (see `exports` in package.json) and reexported in
 # @eclipse-glsp/client & @eclipse-glsp/server
 di
+# the runtime entry points of the `browser` and `node` export conditions, which import this index themselves
+browser-index.ts
+node-index.ts
