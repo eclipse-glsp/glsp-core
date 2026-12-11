@@ -15,6 +15,7 @@
  ********************************************************************************/
 
 import { createWebSocketConnection, Disposable, Emitter, MaybePromise, WebSocketWrapper } from '@eclipse-glsp/protocol';
+import * as crypto from 'crypto';
 import * as http from 'http';
 import { inject, injectable } from 'inversify';
 import * as net from 'net';
@@ -22,11 +23,25 @@ import * as jsonrpc from 'vscode-jsonrpc';
 import { WebSocket, WebSocketServer } from 'ws';
 import { JsonRpcGLSPServerLauncher } from '../../common/launch/jsonrpc-server-launcher';
 import { Logger } from '../../common/utils/logger';
+import { isLoopbackHost } from './loopback-host';
 
 export interface WebSocketServerOptions {
     host?: string;
     port?: number;
     path: string;
+    /**
+     * Origins that may connect in addition to the loopback ones, e.g. `https://glsp.example.com`. Needed if pages of
+     * another origin connect to the server, e.g. through a reverse proxy. Each entry must be an `http` or `https` origin
+     * (see {@link normalizeOrigin}); the launcher throws otherwise.
+     */
+    allowedOrigins?: string[];
+    /**
+     * Token that clients have to pass as the {@link CONNECTION_TOKEN_PARAMETER} query parameter of the web socket URL.
+     * Defaults to the {@link CONNECTION_TOKEN_ENVIRONMENT_VARIABLE} environment variable; an unset or blank token accepts
+     * any client. Hand it to the server through a channel others cannot read, e.g. the environment of the server process,
+     * never as a command line argument, which other users of the machine can read.
+     */
+    connectionToken?: string;
 }
 
 export interface ResolvedWebSocketServerOptions {
@@ -34,6 +49,8 @@ export interface ResolvedWebSocketServerOptions {
     port: number;
     path: string;
     server: http.Server;
+    allowedOrigins?: string[];
+    connectionToken?: string;
 }
 
 export interface WebsocketConnectionData {
@@ -47,6 +64,12 @@ export interface AcceptedWebSocket {
     /** The handshake request, the only place where its headers and query are still available. */
     request: http.IncomingMessage;
 }
+
+/** Query parameter of the web socket URL that carries the connection token. */
+export const CONNECTION_TOKEN_PARAMETER = 'token';
+
+/** Environment variable through which the process that starts the server can hand it a connection token. */
+export const CONNECTION_TOKEN_ENVIRONMENT_VARIABLE = 'GLSP_CONNECTION_TOKEN';
 
 const STATUS_UPGRADE_REQUIRED = 426;
 
@@ -63,6 +86,12 @@ export class WebSocketServerLauncher extends JsonRpcGLSPServerLauncher<WebSocket
      * Held separately because `ws` only closes an HTTP server it created itself, so releasing the socket is up to us.
      */
     protected httpServer?: http.Server;
+
+    /** Normalized origins accepted in addition to the loopback ones, see {@link WebSocketServerOptions.allowedOrigins}. */
+    protected allowedOrigins: string[] = [];
+
+    /** Token that clients have to pass, see {@link WebSocketServerOptions.connectionToken}. */
+    protected connectionToken?: string;
 
     protected onConnectionEmitter = new Emitter<AcceptedWebSocket>();
 
@@ -99,7 +128,14 @@ export class WebSocketServerLauncher extends JsonRpcGLSPServerLauncher<WebSocket
             return;
         }
         this.httpServer = resolvedOptions.server;
-        this.server = new WebSocketServer({ server: resolvedOptions.server, path: resolvedOptions.path });
+        this.allowedOrigins = resolvedOptions.allowedOrigins ?? [];
+        const token = resolvedOptions.connectionToken;
+        this.connectionToken = token?.trim() ? token : undefined;
+        this.server = new WebSocketServer({
+            server: resolvedOptions.server,
+            path: resolvedOptions.path,
+            verifyClient: (info, callback) => this.verifyClient(info, callback)
+        });
         const endpoint = `ws://${resolvedOptions.host}:${resolvedOptions.port}:${resolvedOptions.path}`;
         this.logger.info(`The GLSP Websocket launcher is ready to accept new client requests on endpoint '${endpoint}'`);
         console.log(this.startupCompleteMessage.concat(resolvedOptions.port.toString()));
@@ -135,6 +171,52 @@ export class WebSocketServerLauncher extends JsonRpcGLSPServerLauncher<WebSocket
         this.createServerInstance(this.createConnection(socket));
     }
 
+    /**
+     * Rejects an upgrade with HTTP 403 if {@link checkOrigin} fails, as the Java server does, and with HTTP 401 if
+     * {@link checkConnectionToken} fails.
+     */
+    protected verifyClient(
+        // `ws` types the origin as always present, but it is undefined if the header is missing.
+        info: { origin?: string; req: http.IncomingMessage },
+        callback: (result: boolean, code?: number) => void
+    ): void {
+        if (!this.checkOrigin(info.origin)) {
+            callback(false, 403);
+        } else if (!this.checkConnectionToken(info.req)) {
+            callback(false, 401);
+        } else {
+            callback(true);
+        }
+    }
+
+    /**
+     * Accepts upgrades from `http` and `https` origins on a loopback host on any
+     * port, and from the {@link WebSocketServerOptions.allowedOrigins}. This prevents web pages of other origins from
+     * connecting to a server that listens on localhost. Override to change the policy.
+     *
+     * Requests without an `Origin` header are accepted. Browsers always send the header on web socket upgrades, so a
+     * missing header indicates a non-browser client (e.g. a Node.js process), which could set any origin it likes anyway.
+     *
+     * @param origin The `Origin` header of the upgrade request, if any.
+     */
+    protected checkOrigin(origin: string | undefined): boolean {
+        return origin === undefined || isLoopbackOrigin(origin) || this.allowedOrigins.includes(origin.toLowerCase());
+    }
+
+    /**
+     * Accepts the upgrade if no {@link WebSocketServerOptions.connectionToken connection token} is configured, or if the
+     * request URL carries it as its only {@link CONNECTION_TOKEN_PARAMETER} query parameter.
+     *
+     * @param request The upgrade request.
+     */
+    protected checkConnectionToken(request: http.IncomingMessage): boolean {
+        if (!this.connectionToken) {
+            return true;
+        }
+        const tokens = new URL(request.url ?? '', 'http://localhost').searchParams.getAll(CONNECTION_TOKEN_PARAMETER);
+        return tokens.length === 1 && tokensEqual(tokens[0], this.connectionToken);
+    }
+
     protected createConnection(socket: WebSocket): jsonrpc.MessageConnection {
         return createWebSocketConnection(wrapWebSocket(socket));
     }
@@ -144,7 +226,8 @@ export class WebSocketServerLauncher extends JsonRpcGLSPServerLauncher<WebSocket
         const path = options.path.startsWith('/') ? options.path : `/${options.path}`;
         const server = this.createHttpServer(port, options.host);
 
-        return { ...options, port, path, server };
+        const connectionToken = options.connectionToken ?? process.env[CONNECTION_TOKEN_ENVIRONMENT_VARIABLE];
+        return { ...options, port, path, server, connectionToken };
     }
 
     protected createHttpServer(port: number, host?: string): http.Server {
@@ -164,8 +247,51 @@ export class WebSocketServerLauncher extends JsonRpcGLSPServerLauncher<WebSocket
     }
 
     override start(options: WebSocketServerOptions): MaybePromise<void> {
-        super.start(options);
+        // Validate before the launcher changes state or binds its HTTP server.
+        const allowedOrigins = options.allowedOrigins?.map(normalizeOrigin);
+        super.start({ ...options, allowedOrigins });
     }
+}
+
+/**
+ * Whether the given origin is an `http` or `https` origin on a loopback host.
+ *
+ * @param origin The serialized origin, e.g. the value of an `Origin` header.
+ */
+export function isLoopbackOrigin(origin: string): boolean {
+    try {
+        const url = new URL(origin);
+        return (url.protocol === 'http:' || url.protocol === 'https:') && isLoopbackHost(url.hostname);
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * Serializes an origin the way browsers send it in the `Origin` header: lower-case scheme and host, and the port only if
+ * it is not the default port of the scheme. A trailing path is ignored, so `https://GLSP.example.com:443/` becomes
+ * `https://glsp.example.com`.
+ *
+ * @param origin An `http` or `https` origin.
+ * @throws Error if the value is not an `http` or `https` origin, e.g. `null`, the origin of sandboxed and opaque documents.
+ */
+export function normalizeOrigin(origin: string): string {
+    let url: URL;
+    try {
+        url = new URL(origin.trim());
+    } catch {
+        throw new Error(`Not an http or https origin: ${origin}`);
+    }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+        throw new Error(`Not an http or https origin: ${origin}`);
+    }
+    return url.origin;
+}
+
+// Compares digests so the comparison time depends neither on the matching prefix nor on the token length.
+function tokensEqual(actual: string, expected: string): boolean {
+    const digest = (value: string): Buffer => crypto.createHash('sha256').update(value).digest();
+    return crypto.timingSafeEqual(digest(actual), digest(expected));
 }
 
 async function getFreePort(): Promise<number> {

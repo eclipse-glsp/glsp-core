@@ -10,6 +10,14 @@ The example can be used to try out different GLSP features, as well as several a
 As the example is fully open source, you can also use it as a blueprint for a custom implementation of a GLSP diagram editor.
 See [our project website](https://www.eclipse.org/glsp/documentation/#workflowoverview) for an overview of the workflow example and all components implementing it.
 
+When serving the browser client from another origin, list it when starting the WebSocket server:
+
+```bash
+pnpm start --allowedOrigins https://diagram.example.com,https://dev.example.com
+```
+
+The optional `GLSP_CONNECTION_TOKEN` environment variable sets a connection token for the server. Clients then send it as the `token` query parameter of the WebSocket URL.
+
 <https://user-images.githubusercontent.com/588090/154459938-849ca684-11b3-472c-8a59-98ea6cb0b4c1.mp4>
 
 ## More information

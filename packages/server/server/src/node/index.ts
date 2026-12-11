@@ -19,6 +19,7 @@ export * from './di/node-action-dispatch-scope';
 export * from './di/winston-logger';
 export * from './gmodel/gmodel-storage';
 export * from './launch/cli-parser';
+export * from './launch/loopback-host';
 export * from './launch/socket-cli-parser';
 export * from './launch/socket-server-launcher';
 export * from './launch/websocket-server-launcher';

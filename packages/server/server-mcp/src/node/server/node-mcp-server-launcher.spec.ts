@@ -104,6 +104,7 @@ describe('NodeMcpServerLauncher · isLoopbackHost', () => {
         expect(isLoopbackHost('127.55.0.1')).toBe(true);
         expect(isLoopbackHost('localhost')).toBe(true);
         expect(isLoopbackHost('::1')).toBe(true);
+        expect(isLoopbackHost('[::1]')).toBe(true);
     });
 
     it('treats unspecified, LAN, and public addresses as non-loopback', () => {
@@ -112,6 +113,7 @@ describe('NodeMcpServerLauncher · isLoopbackHost', () => {
         expect(isLoopbackHost('192.168.1.1')).toBe(false);
         expect(isLoopbackHost('10.0.0.1')).toBe(false);
         expect(isLoopbackHost('203.0.113.5')).toBe(false);
+        expect(isLoopbackHost('127.example.com')).toBe(false);
     });
 });
 
