@@ -20,7 +20,13 @@ import { WebSocket } from 'ws';
 import { createAppModule } from '../di/app-module';
 import { waitForReachable } from '../test/port-util';
 import { defaultLaunchOptions } from './cli-parser';
-import { AcceptedWebSocket, WebSocketServerLauncher } from './websocket-server-launcher';
+import {
+    AcceptedWebSocket,
+    CONNECTION_TOKEN_ENVIRONMENT_VARIABLE,
+    isLoopbackOrigin,
+    normalizeOrigin,
+    WebSocketServerLauncher
+} from './websocket-server-launcher';
 
 const serverPort = 5009;
 const serverPath = 'test';
@@ -42,8 +48,17 @@ function createLauncher(): WebSocketServerLauncher {
     return appContainer.resolve(WebSocketServerLauncher);
 }
 
-function connect(query = ''): WebSocket {
-    return new WebSocket(`ws://localhost:${serverPort}/${serverPath}${query}`);
+function connect(query = '', origin?: string): WebSocket {
+    return new WebSocket(`ws://localhost:${serverPort}/${serverPath}${query}`, { origin });
+}
+
+/** Resolves with `open` if the handshake succeeds, or with the HTTP status the server rejected it with. */
+function handshakeResult(client: WebSocket): Promise<'open' | number> {
+    return new Promise((resolve, reject) => {
+        client.on('open', () => resolve('open'));
+        client.on('unexpected-response', (_request, response) => resolve(response.statusCode ?? -1));
+        client.on('error', reject);
+    });
 }
 
 describe('test WebSocketServerLauncher', () => {
@@ -106,5 +121,137 @@ describe('test WebSocketServerLauncher', () => {
         } finally {
             client.close();
         }
+    });
+
+    it.each([
+        ['without an origin', undefined],
+        ['from a loopback origin', 'http://localhost:3000'],
+        ['from a 127.0.0.1 origin', 'http://127.0.0.1:3000']
+    ])('accepts connections %s', async (_name, origin) => {
+        launcher = createLauncher();
+        launcher.start({ port: serverPort, path: serverPath });
+        await launcher.listening;
+
+        const client = connect('', origin);
+        try {
+            await expect(handshakeResult(client)).resolves.toBe('open');
+        } finally {
+            client.close();
+        }
+    });
+
+    it('rejects connections from non-loopback origins', async () => {
+        launcher = createLauncher();
+        launcher.start({ port: serverPort, path: serverPath });
+        await launcher.listening;
+
+        const client = connect('', 'https://evil.example');
+        try {
+            await expect(handshakeResult(client)).resolves.toBe(403);
+        } finally {
+            client.terminate();
+        }
+    });
+
+    it('rejects connections from the opaque null origin', async () => {
+        launcher = createLauncher();
+        launcher.start({ port: serverPort, path: serverPath });
+        await launcher.listening;
+
+        const client = connect('', 'null');
+        try {
+            await expect(handshakeResult(client)).resolves.toBe(403);
+        } finally {
+            client.terminate();
+        }
+    });
+
+    it.each([
+        ['accepts', 'https://GLSP.example.com', 'open'],
+        ['rejects', 'https://other.example.com', 403]
+    ])('%s connections depending on the allowed origins (%s)', async (_name, origin, expected) => {
+        launcher = createLauncher();
+        launcher.start({ port: serverPort, path: serverPath, allowedOrigins: ['https://glsp.example.com:443/'] });
+        await launcher.listening;
+
+        const client = connect('', origin);
+        try {
+            await expect(handshakeResult(client)).resolves.toBe(expected);
+        } finally {
+            client.terminate();
+        }
+    });
+
+    it.each([
+        ['accepts the matching token', '?token=secret', 'open'],
+        ['rejects a missing token', '', 401],
+        ['rejects a wrong token', '?token=wrong', 401],
+        ['rejects a repeated token parameter', '?token=wrong&token=secret', 401]
+    ])('%s if a connection token is configured', async (_name, query, expected) => {
+        launcher = createLauncher();
+        launcher.start({ port: serverPort, path: serverPath, connectionToken: 'secret' });
+        await launcher.listening;
+
+        const client = connect(query, 'http://localhost:3000');
+        try {
+            await expect(handshakeResult(client)).resolves.toBe(expected);
+        } finally {
+            client.terminate();
+        }
+    });
+
+    it.each([
+        ['requires the token from the environment', undefined, '', 401],
+        ['accepts the token from the environment', undefined, '?token=from-env', 'open'],
+        ['lets an explicit empty token disable the environment token', '', '', 'open']
+    ])('%s', async (_name, connectionToken, query, expected) => {
+        vi.stubEnv(CONNECTION_TOKEN_ENVIRONMENT_VARIABLE, 'from-env');
+        launcher = createLauncher();
+        launcher.start({ port: serverPort, path: serverPath, connectionToken });
+        await launcher.listening;
+
+        const client = connect(query);
+        try {
+            await expect(handshakeResult(client)).resolves.toBe(expected);
+        } finally {
+            client.terminate();
+            vi.unstubAllEnvs();
+        }
+    });
+});
+
+describe('normalizeOrigin', () => {
+    it.each([
+        ['https://GLSP.example.com/', 'https://glsp.example.com'],
+        ['https://glsp.example.com:443', 'https://glsp.example.com'],
+        ['http://glsp.example.com:80', 'http://glsp.example.com'],
+        ['http://glsp.example.com:8080', 'http://glsp.example.com:8080'],
+        [' https://glsp.example.com ', 'https://glsp.example.com']
+    ])('%s -> %s', (origin, expected) => {
+        expect(normalizeOrigin(origin)).toBe(expected);
+    });
+
+    it.each(['null', '', 'glsp.example.com', 'file:///tmp/a.html', 'vscode-webview://abc', 'not a uri'])('rejects %s', origin => {
+        expect(() => normalizeOrigin(origin)).toThrow();
+    });
+});
+
+describe('isLoopbackOrigin', () => {
+    it.each([
+        ['http://localhost:12345', true],
+        ['http://127.0.0.1:12345', true],
+        ['http://localhost', true],
+        ['https://localhost:8443', true],
+        ['http://[::1]:12345', true],
+        ['http://LOCALHOST:12345', true],
+        ['https://example.com', false],
+        ['http://localhost.example.com', false],
+        ['http://127.0.0.1.nip.io:12345', false],
+        ['file://localhost', false],
+        ['vscode-webview://abc', false],
+        ['null', false],
+        ['', false]
+    ])('%s -> %s', (origin, expected) => {
+        expect(isLoopbackOrigin(origin)).toBe(expected);
     });
 });
