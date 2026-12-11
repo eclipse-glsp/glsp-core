@@ -32,6 +32,7 @@ import { FocusDomAction } from '../accessibility/actions';
 import { GLSPScrollMouseListener } from './glsp-scroll-mouse-listener';
 import { OriginViewportCommand } from './origin-viewport';
 import { RepositionCommand } from './reposition';
+import { CanvasBoundsTracker, InitialFitToScreen } from './standalone-viewport-startup';
 import { MoveViewportHandler, RestoreViewportHandler, ZoomHandler } from './viewport-handler';
 import { MoveViewportKeyListener, ZoomKeyListener } from './viewport-key-listener';
 import { ViewportKeyTool } from './viewport-tool';
@@ -79,6 +80,18 @@ export const standaloneViewportModule = new FeatureModule(
     (bind, _unbind, isBound) => {
         const context = { bind, isBound };
         bindAsService(context, TYPES.KeyListener, CenterKeyboardListener);
+        bindAsService(context, TYPES.IDiagramStartup, CanvasBoundsTracker);
     },
     { featureId: Symbol('standaloneViewport'), requires: viewportModule }
+);
+
+/**
+ * Fits the diagram once its initial model is shown. An application that wants to keep the origin view removes it
+ * through `ModuleConfiguration.remove`.
+ */
+export const standaloneInitialFitModule = new FeatureModule(
+    bind => {
+        bindAsService(bind, TYPES.IDiagramStartup, InitialFitToScreen);
+    },
+    { featureId: Symbol('standaloneInitialFit'), requires: viewportModule }
 );
