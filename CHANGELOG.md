@@ -1,5 +1,7 @@
 # Eclipse GLSP Changelog
 
+<!-- changelog-generated-up-to: 40d1550d4adde695722b3cd21490c851221a20b4 -->
+
 Entries are grouped by component (Protocol, Client, Server, Dev Packages, E2E) per release.
 
 ## v2.9.0 - active
@@ -10,8 +12,18 @@ Entries are grouped by component (Protocol, Client, Server, Dev Packages, E2E) p
 
 - [build] Develop and release the protocol from the consolidated `glsp-core` monorepo [#2](https://github.com/eclipse-glsp/glsp-core/pull/2) [#5](https://github.com/eclipse-glsp/glsp-core/pull/5)
 - [build] Stop shipping specs and test helpers in the published package [#5](https://github.com/eclipse-glsp/glsp-core/pull/5)
+- [di] Expose the DI utilities via the `@eclipse-glsp/protocol/di` entry point instead of the compiler output path `@eclipse-glsp/protocol/lib/di` [#22](https://github.com/eclipse-glsp/glsp-core/pull/22)
+- [di] Accept any structural `interfaces.Container` in `initializeContainer`, so containers typed by inversify's ES module entry (e.g. in Theia >= 1.77) can be initialized [#40](https://github.com/eclipse-glsp/glsp-core/pull/40)
+- [di] Fix loading the JSON-RPC proxy module a second time failing on a duplicate Inversify decoration [#26](https://github.com/eclipse-glsp/glsp-core/pull/26)
 
 #### Potentially Breaking Changes
+
+- [di] Fix `DefaultLazyInjector` caching misses permanently and mixing up single and multi-service lookups [#25](https://github.com/eclipse-glsp/glsp-core/pull/25)
+    - The protected `cache` now holds only single-service resolutions and `getAll` uses a separate cache, so clearing `cache` alone no longer clears multi-service results
+    - Unbound identifiers are retried, and single and multi lookups of transient bindings may return different instances
+- [action] Make action type guards reject objects that miss a required property [#23](https://github.com/eclipse-glsp/glsp-core/pull/23)
+    - `LayoutOperation.is` requires `isOperation: true`, `RequestCheckEdgeAction.is` requires `requestId`, `CenterAction.is` requires `elementIds` and `MoveViewportAction.is` requires `moveX` and `moveY`
+    - Create these actions via their `create()` functions, or include the listed properties when building them by hand
 
 ### Client
 
@@ -19,8 +31,23 @@ Entries are grouped by component (Protocol, Client, Server, Dev Packages, E2E) p
 
 - [build] Develop and release the client packages from the consolidated `glsp-core` monorepo [#2](https://github.com/eclipse-glsp/glsp-core/pull/2) [#5](https://github.com/eclipse-glsp/glsp-core/pull/5)
 - [build] Stop shipping specs and test helpers in the published packages [#5](https://github.com/eclipse-glsp/glsp-core/pull/5)
+- [diagram] Fix UI extensions shown before the first render, such as the status overlay and toasts, staying invisible [#58](https://github.com/eclipse-glsp/glsp-core/pull/58)
+- [diagram] Fix a label edit started right after closing the label editor being closed or applied by the previous editor's blur timer [#55](https://github.com/eclipse-glsp/glsp-core/pull/55)
+- [diagram] Fix the tool palette's minimize toggle staying visible while the diagram is read-only [#52](https://github.com/eclipse-glsp/glsp-core/pull/52)
+- [diagram] Fix the hidden measuring copy of the diagram taking clicks at the top-left of the page [#51](https://github.com/eclipse-glsp/glsp-core/pull/51)
+- [diagram] Fix `NaN` bounds for the children of an edge without routing points, such as its labels [#53](https://github.com/eclipse-glsp/glsp-core/pull/53)
+- [diagram] Fix the fade-out animation blocking the command stack when it removes an element twice [#24](https://github.com/eclipse-glsp/glsp-core/pull/24)
+- [di] Accept any structural `interfaces.Container` in `initializeDiagramContainer`, so containers typed by inversify's ES module entry (e.g. in Theia >= 1.77) can be initialized [#40](https://github.com/eclipse-glsp/glsp-core/pull/40)
+- [deps] Declare `@eclipse-glsp/protocol` as a dependency of `@eclipse-glsp/client`, so pnpm consumers can resolve the types it imports [#50](https://github.com/eclipse-glsp/glsp-core/pull/50)
+- [example] Remove the duplicate Go to submenu of the standalone workflow example [#29](https://github.com/eclipse-glsp/glsp-core/pull/29)
 
 #### Potentially Breaking Changes
+
+- [diagram] Let a plain click replace the selection, also while earlier commands are still queued [#56](https://github.com/eclipse-glsp/glsp-core/pull/56)
+    - `RankedSelectMouseListener` no longer uses `collectElementsToDeselect` for a plain click, a click on the canvas or a click without drag on a selected element; these deselect whatever is selected when the `SelectCommand` runs. Overrides of `collectElementsToDeselect` now only affect clicks on routing handles
+    - Clicking one element of a multi-selection without dragging now reduces the selection to that element
+- [diagram] Fix the marker navigation items missing from the context menu [#28](https://github.com/eclipse-glsp/glsp-core/pull/28)
+    - `MarkerNavigatorContextMenuItemProvider` is now bound to `TYPES.IContextMenuItemProvider`; rebind customizations there. `TYPES.IContextMenuProvider` is deprecated for context menu item providers
 
 ### Server
 
@@ -28,6 +55,11 @@ Entries are grouped by component (Protocol, Client, Server, Dev Packages, E2E) p
 
 - [build] Develop and release the server packages from the consolidated `glsp-core` monorepo [#2](https://github.com/eclipse-glsp/glsp-core/pull/2) [#5](https://github.com/eclipse-glsp/glsp-core/pull/5)
 - [build] Stop shipping specs and test helpers in the published packages [#5](https://github.com/eclipse-glsp/glsp-core/pull/5)
+- [launch] Only accept JSON-RPC base protocol framing on the socket launcher: connections that do not start with a `Content-` header or stay idle for 30 seconds are closed before a server is created [#47](https://github.com/eclipse-glsp/glsp-core/pull/47)
+- [validation] Answer a markers request with the requested reason instead of always `batch` [#54](https://github.com/eclipse-glsp/glsp-core/pull/54)
+- [model] Show an error status with the failure message when a model fails to load, instead of leaving the loading status in place [#60](https://github.com/eclipse-glsp/glsp-core/pull/60)
+- [deps] Raise dependency floors to patched versions: `ws` ^8.23.0 and `fast-json-patch` ^3.1.2 in `@eclipse-glsp/server`, `@modelcontextprotocol/sdk` ^1.32.2, `zod` ^4.6.6 and `@hono/node-server` ^2.1.11 in `@eclipse-glsp/server-mcp` [#50](https://github.com/eclipse-glsp/glsp-core/pull/50)
+- [deps] Declare `@eclipse-glsp/protocol` as a dependency of `@eclipse-glsp/server-mcp`, so pnpm consumers can resolve the types it imports [#50](https://github.com/eclipse-glsp/glsp-core/pull/50)
 
 #### Potentially Breaking Changes
 
@@ -45,6 +77,8 @@ Entries are grouped by component (Protocol, Client, Server, Dev Packages, E2E) p
 - [cli] Rework `glsp updateNext` to maintain exact next dependency pins: GLSP-scoped dependencies are rewritten in the `package.json` files and the lockfile is reconciled with a plain `pnpm install`, so every nightly bump is a reviewable manifest diff [#13](https://github.com/eclipse-glsp/glsp-core/pull/13)
     - Legacy literal `next` ranges are migrated to exact pins on the first run; exact next versions of non-GLSP packages are left alone
     - The command aborts when workspace manifests have uncommitted changes, to keep the update diff clean
+- [cli] Add `glsp releng tag` to sign and push the release tag and create the GitHub release; `glsp releng prepare` opens the release PR against `origin` with a review checklist [#46](https://github.com/eclipse-glsp/glsp-core/pull/46)
+- [cli] Update the bundled `minimatch` to clear an audit advisory [#50](https://github.com/eclipse-glsp/glsp-core/pull/50)
 
 #### Potentially Breaking Changes
 
