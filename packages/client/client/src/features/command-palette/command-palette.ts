@@ -14,10 +14,11 @@
  * SPDX-License-Identifier: EPL-2.0 OR GPL-2.0 WITH Classpath-exception-2.0
  ********************************************************************************/
 
-import { Bounds, CommandPalette, getWindowScroll, GModelElement, GModelRoot } from '@eclipse-glsp/sprotty';
+import { Bounds, CommandPalette, getWindowScroll, GModelElement, GModelRoot, LabeledAction } from '@eclipse-glsp/sprotty';
 import { injectable } from 'inversify';
 import { CSS_HIDDEN_EXTENSION_CLASS, CSS_UI_EXTENSION_CLASS } from '../../base/ui-extension/ui-extension';
 import { getElements, isSelectableAndBoundsAware } from '../../utils/gmodel-util';
+import { appendHighlightedText } from '../../utils/html-utils';
 import { pageToCssPosition } from '../../utils/viewpoint-util';
 
 @injectable()
@@ -34,6 +35,28 @@ export class GlspCommandPalette extends CommandPalette {
         } else {
             this.containerElement?.classList.add(CSS_HIDDEN_EXTENSION_CLASS);
         }
+    }
+
+    /**
+     * Renders a suggestion with its label as text and highlights the words of the current input.
+     * Replaces the sprotty implementation, which parses the server-provided label as HTML.
+     */
+    protected override renderLabeledActionSuggestion(item: LabeledAction, value: string): HTMLDivElement {
+        const itemElement = document.createElement('div');
+        if (item.icon) {
+            this.renderIcon(itemElement, item.icon);
+        }
+        appendHighlightedText(itemElement, item.label, value);
+        return itemElement;
+    }
+
+    /**
+     * Renders the codicon as a `span` element. Replaces the sprotty implementation, which parses the icon id as HTML.
+     */
+    protected override renderIcon(itemElement: HTMLDivElement, iconId: string): void {
+        const iconElement = document.createElement('span');
+        iconElement.className = `icon ${this.getCodicon(iconId)}`;
+        itemElement.appendChild(iconElement);
     }
 
     protected override onBeforeShow(containerElement: HTMLElement, root: Readonly<GModelRoot>, ...selectedElementIds: string[]): void {

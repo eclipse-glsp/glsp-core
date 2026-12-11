@@ -26,6 +26,7 @@ import {
 } from '@eclipse-glsp/sprotty';
 import { AutocompleteResult, AutocompleteSettings } from 'autocompleter';
 import { AutoCompleteValue } from './auto-complete-actions';
+import { appendHighlightedText } from '../../utils/html-utils';
 import { IValidationDecorator } from './validation-decorator';
 
 export interface AutoCompleteSettings {
@@ -268,23 +269,25 @@ export class AutoCompleteWidget {
         this.previousContent = this.inputElement.value;
     }
 
+    /**
+     * Renders a suggestion with its label as text (never as HTML) and highlights the words of the current input.
+     */
     protected renderSuggestions(item: LabeledAction, value: string): HTMLDivElement {
         const itemElement = document.createElement('div');
-        const wordMatcher = this.escapeForRegExp(value).split(' ').join('|');
-        const regex = new RegExp(wordMatcher, 'gi');
         if (item.icon) {
             this.renderIcon(itemElement, item.icon);
         }
-        itemElement.innerHTML += item.label.replace(regex, match => '<em>' + match + '</em>').replace(/ /g, '&nbsp;');
+        appendHighlightedText(itemElement, item.label, value);
         return itemElement;
     }
 
-    protected escapeForRegExp(value: string): string {
-        return value.replace(/([.?*+^$[\]\\(){}|-])/g, '\\$1');
-    }
-
+    /**
+     * Renders the icon as a `span` whose class list is `icon` plus the given CSS classes. The value is never parsed as HTML.
+     */
     protected renderIcon(itemElement: HTMLDivElement, icon: string): void {
-        itemElement.innerHTML += `<span class="icon ${icon}"></span>`;
+        const iconElement = document.createElement('span');
+        iconElement.className = `icon ${icon}`;
+        itemElement.appendChild(iconElement);
     }
 
     protected filterActions(filterText: string, actions: LabeledAction[]): LabeledAction[] {

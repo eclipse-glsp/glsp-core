@@ -15,6 +15,10 @@
  ********************************************************************************/
 import { AnyObject, hasNumberProp } from '@eclipse-glsp/sprotty';
 
+/**
+ * Parses trusted HTML into an element. Callers must not pass untrusted text,
+ * because the browser interprets the input as markup.
+ */
 export function createElementFromHTML(html: string): HTMLElement | undefined {
     const template = document.createElement('template');
     html = html.trim(); // Never return a text node of whitespace as the result
@@ -24,6 +28,38 @@ export function createElementFromHTML(html: string): HTMLElement | undefined {
         return node as HTMLElement;
     }
     return undefined;
+}
+
+/**
+ * Appends `text` to `container` as text nodes and wraps case-insensitive matches of the space-separated
+ * `filter` words in `<em>` elements. The text is never parsed as markup, so it may contain untrusted data.
+ */
+export function appendHighlightedText(container: HTMLElement, text: string, filter: string): void {
+    // Non-breaking spaces keep consecutive spaces of labels visible.
+    const appendText = (segment: string): void => {
+        if (segment) {
+            container.appendChild(document.createTextNode(segment.replace(/ /g, '\u00a0')));
+        }
+    };
+    const words = filter.split(' ').filter(Boolean);
+    if (words.length === 0) {
+        appendText(text);
+        return;
+    }
+    const regex = new RegExp(words.map(escapeForRegExp).join('|'), 'gi');
+    let lastIndex = 0;
+    for (const match of text.matchAll(regex)) {
+        appendText(text.slice(lastIndex, match.index));
+        const emphasis = document.createElement('em');
+        emphasis.textContent = match[0];
+        container.appendChild(emphasis);
+        lastIndex = match.index + match[0].length;
+    }
+    appendText(text.slice(lastIndex));
+}
+
+function escapeForRegExp(value: string): string {
+    return value.replace(/[.?*+^$[\]\\(){}|-]/g, '\\$&');
 }
 
 export function isMouseEvent(object: unknown): object is MouseEvent {

@@ -23,6 +23,9 @@ import { GModelElement, GModelElementBuilder } from './gmodel-element';
  * Pre rendered elements are often used for the popup model that is created by a `PopupModelFactory`.
  * A popup model is rendered when hovering over a element and for many common use cases e.g rendering a tooltip
  * this model can be computed entirely on the server side.
+ *
+ * The `code` is trusted markup: the client renders it as HTML/SVG, including attributes such as event handlers.
+ * Escape every untrusted value (model data, user input) embedded into it, e.g. with `escapeHtml`.
  */
 export class GPreRenderedElement extends GModelElement {
     static builder(): GPreRenderedElementBuilder {

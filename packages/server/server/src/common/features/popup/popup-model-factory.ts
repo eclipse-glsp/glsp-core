@@ -23,7 +23,8 @@ export const PopupModelFactory = Symbol('PopupModelFactory');
  * A PopupModelFactory creates a popup model for the given element.
  * A popup model is a {@link GHtmlRoot} that is self contained and not part of the diagram model.
  * In contrast to diagram elements popup models typically don't contain dynamically rendered {@link GModelElement}s and
- * use{@link GPreRenderedElement}s that contain server-side computed html or svg code instead.
+ * use {@link GPreRenderedElement}s that contain server-side computed html or svg code instead.
+ * The client renders that code as markup, so escape model data embedded into it, e.g. with `escapeHtml`.
  */
 export interface PopupModelFactory {
     /**

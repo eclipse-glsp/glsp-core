@@ -71,7 +71,7 @@ export class KeyboardGrid extends GLSPAbstractUIExtension implements IActionHand
             gridItem.id = `keyboard-grid-item-${i}`;
 
             gridNumber.classList.add('grid-item-number');
-            gridNumber.innerHTML = i.toString();
+            gridNumber.textContent = i.toString();
 
             gridItem.appendChild(gridNumber);
             containerElement.appendChild(gridItem);

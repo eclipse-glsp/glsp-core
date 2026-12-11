@@ -58,7 +58,8 @@
     "vscode-jsonrpc": "8.2.0"
   },
   "devDependencies": {
-    "@types/file-saver": "^2.0.5"
+    "@types/file-saver": "^2.0.5",
+    "happy-dom": "^21.0.4"
   },
   "peerDependencies": {
     "inversify": "^6.1.3",

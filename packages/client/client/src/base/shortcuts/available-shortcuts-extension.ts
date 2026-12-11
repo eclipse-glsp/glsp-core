@@ -44,7 +44,7 @@ export class AvailableShortcutsUIExtension extends GLSPAbstractUIExtension {
     }
 
     protected refreshUI(): void {
-        this.shortcutsContainer.innerHTML = '';
+        this.shortcutsContainer.replaceChildren();
 
         const registrations = this.shortcutManager.getRegistrations();
         registrations.sort((a, b) => {
@@ -107,7 +107,14 @@ export class AvailableShortcutsUIExtension extends GLSPAbstractUIExtension {
 
     protected getShortcutHTML(shortcuts: string[]): HTMLElement {
         const shortcutKeys = document.createElement('span');
-        shortcutKeys.innerHTML = shortcuts.map(key => `<kbd>${key}</kbd>`).join(' + ');
+        shortcuts.forEach((key, index) => {
+            if (index > 0) {
+                shortcutKeys.appendChild(document.createTextNode(' + '));
+            }
+            const shortcut = document.createElement('kbd');
+            shortcut.textContent = key;
+            shortcutKeys.appendChild(shortcut);
+        });
 
         return shortcutKeys;
     }

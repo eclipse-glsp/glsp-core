@@ -13,11 +13,21 @@
  *
  * SPDX-License-Identifier: EPL-2.0 OR GPL-2.0 WITH Classpath-exception-2.0
  ********************************************************************************/
-import { GModelElement, GModelRoot, GPreRenderedElement, PopupModelFactory, RequestPopupModelAction } from '@eclipse-glsp/server';
+import {
+    GModelElement,
+    GModelRoot,
+    GPreRenderedElement,
+    PopupModelFactory,
+    RequestPopupModelAction,
+    escapeHtml
+} from '@eclipse-glsp/server';
 import { injectable } from 'inversify';
 import { TaskNode } from './graph-extension';
 
 const NL = '<br/>';
+
+// Task properties come from the diagram file, which is not validated, so escape any value before embedding it.
+const text = (value: unknown): string => escapeHtml(String(value));
 
 @injectable()
 export class WorkflowPopupFactory implements PopupModelFactory {
@@ -25,7 +35,7 @@ export class WorkflowPopupFactory implements PopupModelFactory {
         if (element && element instanceof TaskNode) {
             const popupTitle = GPreRenderedElement.builder()
                 .id('popup-title')
-                .code(`<div class="sprotty-popup-title">${element.name}</div>`)
+                .code(`<div class="sprotty-popup-title">${text(element.name)}</div>`)
                 .build();
 
             const popupBody = GPreRenderedElement.builder()
@@ -39,8 +49,8 @@ export class WorkflowPopupFactory implements PopupModelFactory {
     }
 
     protected generateBody(task: TaskNode): string {
-        return `Type: ${task.taskType} ${NL}
-            Duration: ${task.duration} ${NL}
-            Reference: ${task.references} ${NL}`;
+        return `Type: ${text(task.taskType)} ${NL}
+            Duration: ${text(task.duration)} ${NL}
+            Reference: ${text(task.references)} ${NL}`;
     }
 }
