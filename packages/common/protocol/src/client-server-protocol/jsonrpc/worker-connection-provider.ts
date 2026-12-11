@@ -128,7 +128,8 @@ export class WorkerMessageWriter extends AbstractMessageWriter {
 }
 
 export class GLSPWebWorkerProvider {
-    protected worker: Worker;
+    /** The worker {@link listen} created from the URL, unset when the provider was given a target. */
+    protected worker?: Worker;
     protected readonly url?: string;
     protected readonly target?: WorkerMessageTarget;
 
