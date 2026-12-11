@@ -281,10 +281,6 @@ export class AutoCompleteWidget {
         return itemElement;
     }
 
-    protected escapeForRegExp(value: string): string {
-        return value.replace(/([.?*+^$[\]\\(){}|-])/g, '\\$1');
-    }
-
     /**
      * Renders the icon as a `span` whose class list is `icon` plus the given CSS classes. The value is never parsed as HTML.
      */

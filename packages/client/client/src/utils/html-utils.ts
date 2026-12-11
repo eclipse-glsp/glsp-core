@@ -46,7 +46,7 @@ export function appendHighlightedText(container: HTMLElement, text: string, filt
         appendText(text);
         return;
     }
-    const regex = new RegExp(words.map(word => word.replace(/[.?*+^$[\]\\(){}|-]/g, '\\$&')).join('|'), 'gi');
+    const regex = new RegExp(words.map(escapeForRegExp).join('|'), 'gi');
     let lastIndex = 0;
     for (const match of text.matchAll(regex)) {
         appendText(text.slice(lastIndex, match.index));
@@ -56,6 +56,10 @@ export function appendHighlightedText(container: HTMLElement, text: string, filt
         lastIndex = match.index + match[0].length;
     }
     appendText(text.slice(lastIndex));
+}
+
+function escapeForRegExp(value: string): string {
+    return value.replace(/[.?*+^$[\]\\(){}|-]/g, '\\$&');
 }
 
 export function isMouseEvent(object: unknown): object is MouseEvent {
