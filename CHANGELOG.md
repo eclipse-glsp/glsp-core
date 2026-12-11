@@ -15,6 +15,7 @@ Entries are grouped by component (Protocol, Client, Server, Dev Packages, E2E) p
 - [di] Expose the DI utilities via the `@eclipse-glsp/protocol/di` entry point instead of the compiler output path `@eclipse-glsp/protocol/lib/di` [#22](https://github.com/eclipse-glsp/glsp-core/pull/22)
 - [di] Accept any structural `interfaces.Container` in `initializeContainer`, so containers typed by inversify's ES module entry (e.g. in Theia >= 1.77) can be initialized [#40](https://github.com/eclipse-glsp/glsp-core/pull/40)
 - [di] Fix loading the JSON-RPC proxy module a second time failing on a duplicate Inversify decoration [#26](https://github.com/eclipse-glsp/glsp-core/pull/26)
+- [utils] Add `escapeHtml` to escape untrusted values, such as model data or user input, before embedding them into markup like the `code` of a pre-rendered element [#63](https://github.com/eclipse-glsp/glsp-core/pull/63)
 
 #### Potentially Breaking Changes
 
@@ -48,6 +49,9 @@ Entries are grouped by component (Protocol, Client, Server, Dev Packages, E2E) p
     - Clicking one element of a multi-selection without dragging now reduces the selection to that element
 - [diagram] Fix the marker navigation items missing from the context menu [#28](https://github.com/eclipse-glsp/glsp-core/pull/28)
     - `MarkerNavigatorContextMenuItemProvider` is now bound to `TYPES.IContextMenuItemProvider`; rebind customizations there. `TYPES.IContextMenuProvider` is deprecated for context menu item providers
+- [diagram] Render auto-complete and command palette suggestions, validation messages, shortcut labels and marker hover messages as text instead of HTML, keeping the highlighting of matched words [#63](https://github.com/eclipse-glsp/glsp-core/pull/63)
+    - Markup in suggestion labels, validation messages, shortcut labels and marker issue messages is now shown literally; send plain text instead
+    - For rich popup content, return a `GPreRenderedElement` from a `PopupModelFactory` and escape embedded model data with `escapeHtml`
 
 ### Server
 

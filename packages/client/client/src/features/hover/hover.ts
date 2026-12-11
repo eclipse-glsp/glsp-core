@@ -27,7 +27,8 @@ import {
     IActionHandler,
     ICommand,
     RequestPopupModelAction,
-    SetPopupModelAction
+    SetPopupModelAction,
+    escapeHtml
 } from '@eclipse-glsp/sprotty';
 import { injectable } from 'inversify';
 import { FocusStateChangedAction } from '../../base/focus/focus-state-change-action';
@@ -103,12 +104,19 @@ export class GlspHoverMouseListener extends HoverMouseListener implements IActio
         return <GPreRenderedElementSchema>{
             type: 'pre-rendered',
             id: 'popup-title',
-            code: `<div class="${getSeverity(marker)}"><div class="sprotty-popup-title">${message}</div></div>`
+            code: `<div class="${escapeHtml(getSeverity(marker))}"><div class="sprotty-popup-title">${message}</div></div>`
         };
     }
 
+    /**
+     * Returns the HTML list of the marker's issues. Issue messages are escaped because validators may quote
+     * model data or user input in them, and the result is rendered as pre-rendered HTML.
+     */
     protected createIssueMessage(marker: GIssueMarker): string {
-        return '<ul>' + marker.issues.map(i => '<li>' + this.getSeverityString(i.severity) + ': ' + i.message + '</li>').join('') + '</ul>';
+        const items = marker.issues.map(
+            issue => `<li>${escapeHtml(this.getSeverityString(issue.severity))}: ${escapeHtml(issue.message)}</li>`
+        );
+        return `<ul>${items.join('')}</ul>`;
     }
 
     protected getSeverityString(severity: GIssueSeverity): string {

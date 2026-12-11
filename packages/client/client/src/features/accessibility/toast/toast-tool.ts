@@ -71,7 +71,7 @@ export class Toast extends GLSPAbstractUIExtension implements IActionHandler, ID
         }
         this.reattachContainer();
 
-        this.containerElement.innerHTML = '';
+        this.containerElement.replaceChildren();
 
         this.values(this.messages).forEach(message => {
             this.containerElement.appendChild(this.createToastMessage(message));

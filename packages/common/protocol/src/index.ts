@@ -59,6 +59,7 @@ export * from './utils/function-util';
 export * from './utils/geometry-movement';
 export * from './utils/geometry-util';
 export * from './utils/geometry-vector';
+export * from './utils/html-util';
 export * from './utils/math-util';
 export * from './utils/type-util';
 export * from './utils/uuid';

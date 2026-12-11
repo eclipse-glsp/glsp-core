@@ -66,7 +66,7 @@ export class ValidationDecorator implements IValidationDecorator {
         this.switchCssClasses(this.containerElement, this.errorClasses);
         const div = this.createDecorationDiv();
         this.switchCssClasses(div, this.errorClasses);
-        div.innerHTML = `<span class="${this.errorIconClasses}"></span> ${message}`;
+        this.renderMessage(div, this.errorIconClasses, message);
         this.adjustPosition();
     }
 
@@ -74,8 +74,18 @@ export class ValidationDecorator implements IValidationDecorator {
         this.switchCssClasses(this.containerElement, this.warningClasses);
         const div = this.createDecorationDiv();
         this.switchCssClasses(div, this.warningClasses);
-        div.innerHTML = `<span class="${this.warningIconClasses}"></span> ${message}`;
+        this.renderMessage(div, this.warningIconClasses, message);
         this.adjustPosition();
+    }
+
+    /**
+     * Renders the icon and the message into the decoration. The message is inserted as text, never as HTML,
+     * because it may echo user input or server data.
+     */
+    protected renderMessage(div: HTMLDivElement, iconClasses: string, message: string): void {
+        const icon = document.createElement('span');
+        icon.className = iconClasses;
+        div.replaceChildren(icon, document.createTextNode(` ${message}`));
     }
 
     protected switchCssClasses(element: HTMLElement, cssClasses: string[]): void {

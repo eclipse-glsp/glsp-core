@@ -340,7 +340,7 @@ export class KeyboardToolPalette extends ToolPalette {
         } else if (keyShortcut.includes('Digit')) {
             keyShortcutValue = keyShortcut.toString().substring(5);
         }
-        hint.innerHTML = keyShortcutValue;
+        hint.textContent = keyShortcutValue;
         return hint;
     }
 
