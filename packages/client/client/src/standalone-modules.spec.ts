@@ -17,6 +17,8 @@ import { FeatureModule, IContextMenuService, TYPES } from '@eclipse-glsp/sprotty
 import { Container } from 'inversify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { initializeDiagramContainer } from './default-modules';
+import { CanvasBoundsTracker, InitialFitToScreen } from './features/viewport/standalone-viewport-startup';
+import { standaloneInitialFitModule } from './features/viewport/viewport-modules';
 import { STANDALONE_MODULE_CONFIG } from './standalone-modules';
 
 describe('standalone modules', () => {
@@ -40,5 +42,14 @@ describe('standalone modules', () => {
         const own: IContextMenuService = { show: vi.fn() };
         const service = await contextMenuService(new FeatureModule(bind => bind(TYPES.IContextMenuService).toConstantValue(own)));
         expect(service).toBe(own);
+    });
+
+    it('fit the diagram on load unless the application removes the initial fit module', () => {
+        const withFit = initializeDiagramContainer(new Container(), STANDALONE_MODULE_CONFIG);
+        expect(withFit.isBound(InitialFitToScreen)).toBe(true);
+
+        const withoutFit = initializeDiagramContainer(new Container(), STANDALONE_MODULE_CONFIG, { remove: standaloneInitialFitModule });
+        expect(withoutFit.isBound(InitialFitToScreen)).toBe(false);
+        expect(withoutFit.isBound(CanvasBoundsTracker)).toBe(true);
     });
 });

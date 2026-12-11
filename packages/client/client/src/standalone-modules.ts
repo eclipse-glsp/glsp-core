@@ -37,6 +37,7 @@ import {
 import { inject, injectable } from 'inversify';
 import { standaloneShortcutsModule } from './base/shortcuts/shortcuts-module';
 import { standaloneResizeModule } from './features/change-bounds/resize/resize-module';
+import { createContextMenuServiceProvider } from './features/context-menu/context-menu-module';
 import { standaloneCopyPasteModule } from './features/copy-paste/copy-paste-modules';
 import { standaloneExportModule } from './features/export/export-modules';
 import { saveModule } from './features/save/save-module';
@@ -44,7 +45,7 @@ import { standaloneSearchPaletteModule } from './features/search-palette/search-
 import { standaloneSelectModule } from './features/select/select-module';
 import { undoRedoModule } from './features/undo-redo/undo-redo-module';
 import { standaloneMarkerNavigatorModule } from './features/validation/validation-modules';
-import { standaloneViewportModule } from './features/viewport/viewport-modules';
+import { standaloneInitialFitModule, standaloneViewportModule } from './features/viewport/viewport-modules';
 
 export const standaloneDefaultModule = new FeatureModule(
     (bind, unbind, isBound, rebind) => {
@@ -56,13 +57,9 @@ export const standaloneDefaultModule = new FeatureModule(
         configureActionHandler(context, EndProgressAction.KIND, FallbackActionHandler);
         bindAsService(context, TYPES.KeyListener, LayoutKeyListener);
         // A standalone page has no context menu unless the application binds one, so the fallback stays silent.
+        // The default modules, which bind the provider, always load before this one.
         if (isBound(TYPES.IContextMenuServiceProvider)) {
-            rebind(TYPES.IContextMenuServiceProvider).toProvider<IContextMenuService>(
-                ctx => async () =>
-                    ctx.container.isBound(TYPES.IContextMenuService)
-                        ? ctx.container.get<IContextMenuService>(TYPES.IContextMenuService)
-                        : { show: () => {} }
-            );
+            rebind(TYPES.IContextMenuServiceProvider).toProvider<IContextMenuService>(createContextMenuServiceProvider(false));
         }
     },
     { featureId: Symbol('standaloneDefault') }
@@ -105,6 +102,7 @@ export class LayoutKeyListener extends KeyListener {
 
 export const STANDALONE_MODULES = [
     standaloneViewportModule,
+    standaloneInitialFitModule,
     standaloneCopyPasteModule,
     standaloneMarkerNavigatorModule,
     standaloneSelectModule,

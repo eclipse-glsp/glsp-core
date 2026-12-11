@@ -81,7 +81,17 @@ export const standaloneViewportModule = new FeatureModule(
         const context = { bind, isBound };
         bindAsService(context, TYPES.KeyListener, CenterKeyboardListener);
         bindAsService(context, TYPES.IDiagramStartup, CanvasBoundsTracker);
-        bindAsService(context, TYPES.IDiagramStartup, InitialFitToScreen);
     },
     { featureId: Symbol('standaloneViewport'), requires: viewportModule }
+);
+
+/**
+ * Fits the diagram once its initial model is shown. An application that wants to keep the origin view removes it
+ * through `ModuleConfiguration.remove`.
+ */
+export const standaloneInitialFitModule = new FeatureModule(
+    bind => {
+        bindAsService(bind, TYPES.IDiagramStartup, InitialFitToScreen);
+    },
+    { featureId: Symbol('standaloneInitialFit'), requires: viewportModule }
 );
