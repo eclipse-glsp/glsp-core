@@ -32,8 +32,11 @@ import {
     getVersionFromPom,
     GLSPRepo,
     isGithubCLIAuthenticated,
+    isJavaxVersion,
     isNextVersion,
-    npmDistTagVersion
+    javaxBaseVersion,
+    npmDistTagVersion,
+    selectLastReleaseTag
 } from './common';
 
 describe('common', () => {
@@ -163,6 +166,42 @@ describe('common', () => {
         });
     });
 
+    describe('isJavaxVersion', () => {
+        it('should accept a javax release version', () => {
+            expect(isJavaxVersion('2.9.0.javax')).toBe(true);
+        });
+
+        it('should reject mainline, next and malformed versions', () => {
+            ['2.9.0', '2.9.0-next', '2.9.0javax', '2.9.javax', 'v2.9.0.javax'].forEach(version =>
+                expect(isJavaxVersion(version)).toBe(false)
+            );
+        });
+    });
+
+    describe('javaxBaseVersion', () => {
+        it('should strip the javax suffix', () => {
+            expect(javaxBaseVersion('2.9.0.javax')).toBe('2.9.0');
+        });
+
+        it('should return other versions unchanged', () => {
+            expect(javaxBaseVersion('2.9.0')).toBe('2.9.0');
+        });
+    });
+
+    describe('selectLastReleaseTag', () => {
+        const tags = ['v2.9.0.javax', 'v2.9.0', 'v2.8.0.javax', 'v2.8.0', 'v2.8.0-rc.1'];
+
+        it('should only consider mainline tags for a mainline version', () => {
+            expect(selectLastReleaseTag(tags)).toBe('v2.9.0');
+            expect(selectLastReleaseTag(tags, '2.9.0')).toBe('v2.8.0');
+        });
+
+        it('should only consider javax tags for a javax version', () => {
+            expect(selectLastReleaseTag(tags, '2.10.0.javax')).toBe('v2.9.0.javax');
+            expect(selectLastReleaseTag(tags, '2.9.0.javax')).toBe('v2.8.0.javax');
+        });
+    });
+
     describe('asMvnVersion', () => {
         it('should convert -next to -SNAPSHOT', () => {
             expect(asMvnVersion('1.0.0-next')).toBe('1.0.0-SNAPSHOT');
@@ -170,6 +209,7 @@ describe('common', () => {
 
         it('should return release versions unchanged', () => {
             expect(asMvnVersion('2.3.1')).toBe('2.3.1');
+            expect(asMvnVersion('2.3.1.javax')).toBe('2.3.1.javax');
         });
     });
 
@@ -209,6 +249,17 @@ describe('common', () => {
             const options = { versionType: 'custom' as VersionType, repoDir: '/repo', repo: 'glsp-server' as const, verbose: false };
             const result = VersionType.deriveVersion(options, '2.0.0.qualifier');
             expect(result).toBe('2.0.0.qualifier');
+        });
+
+        it('should accept a javax version for the javax repos only', () => {
+            const options = {
+                versionType: 'custom' as VersionType,
+                repoDir: '/repo',
+                repo: 'glsp-eclipse-integration' as const,
+                verbose: false
+            };
+            expect(VersionType.deriveVersion(options, '2.9.0.javax')).toBe('2.9.0.javax');
+            expect(() => VersionType.deriveVersion({ ...options, repo: 'glsp-core' }, '2.9.0.javax')).toThrow(/have javax releases/);
         });
 
         it('should derive minor version from local package', () => {

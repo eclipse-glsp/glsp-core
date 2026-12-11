@@ -60,6 +60,7 @@ export namespace VersionType {
         validate(versionType, customVersion);
         LOGGER.debug(`Derive version for version type: ${versionType} with custom version: ${customVersion}`);
         if (versionType === 'custom') {
+            checkJavaxRepo(options.repo, customVersion!);
             if (GLSPRepo.isNpmRepo(options.repo) && !semver.valid(customVersion)) {
                 throw new Error(`Not a valid custom version: ${customVersion}`);
             }
@@ -172,6 +173,27 @@ export function isNextVersion(version: string): boolean {
     return version.endsWith('-next') || version.endsWith('.SNAPSHOT');
 }
 
+/** The repositories with a javax variant: released as `<x.y.z>.javax` from their `javax` branch. */
+export const JAVAX_REPOS: readonly GLSPRepo[] = ['glsp-server', 'glsp-eclipse-integration'];
+export const JAVAX_BRANCH = 'javax';
+
+/** Throws if `version` is a javax version but `repo` has no javax variant. */
+export function checkJavaxRepo(repo: GLSPRepo, version: string): void {
+    if (isJavaxVersion(version) && !JAVAX_REPOS.includes(repo)) {
+        throw new Error(`Only ${JAVAX_REPOS.join(' and ')} have javax releases, not ${repo}.`);
+    }
+}
+
+/** Whether the version is a javax release version, e.g. `2.9.0.javax`. */
+export function isJavaxVersion(version: string): boolean {
+    return /^\d+\.\d+\.\d+\.javax$/.test(version);
+}
+
+/** The mainline version of a javax version (`2.9.0.javax` becomes `2.9.0`); other versions are returned unchanged. */
+export function javaxBaseVersion(version: string): string {
+    return isJavaxVersion(version) ? version.slice(0, -'.javax'.length) : version;
+}
+
 export interface CanaryVersion {
     /** The base version from the root package.json, e.g. `2.8.0-next` */
     base: string;
@@ -227,21 +249,26 @@ export async function checkIfNpmVersionIsNew(pckgName: string, newVersion: strin
 
 /** Returns the highest final release tag `v<x.y.z>`, only below `beforeVersion` if given (e.g. v2.8.0 for a 2.8.1 patch after v2.9.0). */
 export function getLastReleaseTag(repoDir?: string, beforeVersion?: string): string | undefined {
-    const tags = exec('git tag --list --sort=-v:refname', { cwd: repoDir, silent: true }).split('\n');
+    return selectLastReleaseTag(exec('git tag --list --sort=-v:refname', { cwd: repoDir, silent: true }).split('\n'), beforeVersion);
+}
 
-    const lastTag = tags.find(tag => {
-        if (!tag.startsWith('v')) {
+/**
+ * Returns the first final release tag of `tags` (sorted highest first) below `beforeVersion` if given.
+ * For a javax `beforeVersion` only javax tags count, so the javax line links to its own previous release.
+ */
+export function selectLastReleaseTag(tags: string[], beforeVersion?: string): string | undefined {
+    const javax = beforeVersion !== undefined && isJavaxVersion(beforeVersion);
+    const before = beforeVersion && javaxBaseVersion(beforeVersion);
+    return tags.find(tag => {
+        if (!tag.startsWith('v') || javax !== isJavaxVersion(tag.substring(1))) {
             return false;
         }
-        const version = tag.substring(1);
-        // semver.valid returns null for invalid versions (e.g. 'v2.8.0.javax')
+        const version = javaxBaseVersion(tag.substring(1));
         if (semver.valid(version) === null || semver.prerelease(version)) {
             return false;
         }
-        return !beforeVersion || semver.lt(version, beforeVersion);
+        return !before || semver.lt(version, before);
     });
-
-    return lastTag;
 }
 
 /**

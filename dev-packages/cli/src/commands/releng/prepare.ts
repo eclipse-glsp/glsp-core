@@ -36,6 +36,7 @@ import {
 } from '../../util';
 import {
     GLSPRepo,
+    JAVAX_BRANCH,
     RelengCmdOptions,
     RelengOptions,
     VersionType,
@@ -44,6 +45,7 @@ import {
     configureEnv,
     getChangeLogChanges,
     getGLSPDependencies,
+    isJavaxVersion,
     isNextVersion,
     npmVersionExists
 } from './common';
@@ -96,6 +98,9 @@ export async function prepareRelease(options: PrepareReleaseOptions): Promise<vo
     if (GLSPRepo.isNpmRepo(options.repo)) {
         options.workspacePackages = getWorkspacePackages(options.repoDir, true);
     }
+    if (isJavaxVersion(options.version)) {
+        checkJavaxBase(options.repoDir);
+    }
     if (options.check) {
         checkPreconditions(options);
     }
@@ -134,13 +139,34 @@ function checkPreconditions(options: PrepareReleaseOptions): void {
         checkIfMavenVersionExists('org.eclipse.glsp', 'org.eclipse.glsp.parent', options.version);
     } else if (options.repo === 'glsp-eclipse-integration') {
         LOGGER.info(`Ensure that version ${options.version} does not exist for glsp-eclipse-integration`);
-        try {
-            exec(`wget -q -O - https://download.eclipse.org/glsp/ide/p2/releases/${options.version}/p2.index`);
-        } catch (err) {
-            // Expected to fail if the version does not exist
-            return;
+        if (isJavaxVersion(options.version)) {
+            LOGGER.info(`Ensure that the glsp-server ${options.version} p2 repository exists`);
+            if (!p2RepositoryExists(`server/p2/releases/${options.version}`)) {
+                throw new Error(`glsp-server ${options.version} is not published yet. Release it first.`);
+            }
         }
-        throw new Error(`Version '${options.version}' already exists in the p2 repository!`);
+        if (p2RepositoryExists(`ide/p2/releases/${options.version}`)) {
+            throw new Error(`Version '${options.version}' already exists in the p2 repository!`);
+        }
+    }
+}
+
+// a release branch cut from the default branch would carry the whole mainline diff into javax
+function checkJavaxBase(repoDir: string): void {
+    exec(`git fetch origin ${JAVAX_BRANCH}`, { cwd: repoDir, silent: true });
+    try {
+        exec(`git merge-base --is-ancestor origin/${JAVAX_BRANCH} HEAD`, { cwd: repoDir, silent: true });
+    } catch {
+        throw new Error(`HEAD does not build on origin/${JAVAX_BRANCH}. Check out ${JAVAX_BRANCH} and add the picks there.`);
+    }
+}
+
+function p2RepositoryExists(p2Path: string): boolean {
+    try {
+        exec(`wget -q -O - https://download.eclipse.org/glsp/${p2Path}/p2.index`, { silent: true });
+        return true;
+    } catch {
+        return false;
     }
 }
 
@@ -246,7 +272,8 @@ function releaseBranch(version: string): string {
 function createReleasePR(options: PrepareReleaseOptions): void {
     if (options.push) {
         LOGGER.info('Create release pull request ...');
-        const base = getDefaultBranch(options.repoDir);
+        const javax = isJavaxVersion(options.version);
+        const base = javax ? JAVAX_BRANCH : getDefaultBranch(options.repoDir);
 
         const changes = isNextVersion(options.version) ? '' : getChangeLogChanges(options);
         const header = isNextVersion(options.version)
@@ -256,7 +283,7 @@ function createReleasePR(options: PrepareReleaseOptions): void {
             ? 'Note: This pull request was created automatically by `glsp releng prepare`.'
             : `## Review checklist
 
-Merging this pull request is the release gate: afterwards \`glsp releng tag ${options.version}\` pushes the signed tag \`v${options.version}\`, which publishes the release. Please use a **squash merge**.
+Merging this pull request is the release gate: afterwards \`glsp releng tag ${options.version}\` pushes the signed tag \`v${options.version}\`, which publishes the release. ${javax ? 'Please use a **rebase merge**, so the cherry-picked commits stay separate.' : 'Please use a **squash merge**.'}
 
 - [ ] Version bumped in all packages
 - [ ] Changelog section complete and dated

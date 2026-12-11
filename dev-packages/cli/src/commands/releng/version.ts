@@ -30,7 +30,17 @@ import {
     replaceInFile,
     validateGitDirectory
 } from '../../util';
-import { GLSPRepo, RelengCmdOptions, RelengOptions, VersionType, asMvnVersion, configureEnv, isNextVersion } from './common';
+import {
+    GLSPRepo,
+    RelengCmdOptions,
+    RelengOptions,
+    VersionType,
+    asMvnVersion,
+    configureEnv,
+    isJavaxVersion,
+    isNextVersion,
+    javaxBaseVersion
+} from './common';
 interface SetVersionsCmdOptions extends RelengCmdOptions {}
 
 export const VersionCommand = baseCommand()
@@ -226,8 +236,22 @@ async function setVersionJavaServer(options: JavaSetVersionOptions): Promise<voi
  * Eclipse Integration update functions
  */
 
+// the javax branch pins Tycho 2.7.5, which aborts on JDK 21 with 'Unknown OSGi execution environment: JavaSE-21'
+function checkJavaxJdk(repoDir: string): void {
+    const mvnInfo = exec('mvn -v', { cwd: repoDir, silent: true });
+    const javaVersion = mvnInfo.match(/^Java version: (\d+)/m)?.[1];
+    if (javaVersion !== '17') {
+        throw new Error(
+            `The javax build needs JDK 17, but Maven uses JDK ${javaVersion ?? 'unknown'}. Point JAVA_HOME at a JDK 17 and rerun.`
+        );
+    }
+}
+
 export async function setVersionEclipseIntegration(options: JavaSetVersionOptions): Promise<void> {
     LOGGER.info(`Set version to ${options.version} in Eclipse Integration repository ...`);
+    if (isJavaxVersion(options.version)) {
+        checkJavaxJdk(options.repoDir);
+    }
     setVersionEclipseClient(options);
     await setVersionEclipseServer(options);
 }
@@ -239,7 +263,8 @@ function setVersionEclipseClient(options: JavaSetVersionOptions): void {
     setVersionNpm({
         ...options,
         repoDir: clientPath,
-        version: options.version,
+        // the javax variant only differs on the server side; its client keeps the mainline version and dependencies
+        version: javaxBaseVersion(options.version),
         workspacePackages: getWorkspacePackages(path.join(options.repoDir, 'client'), true)
     });
     cd(options.repoDir);

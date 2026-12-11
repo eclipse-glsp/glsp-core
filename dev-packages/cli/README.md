@@ -192,6 +192,11 @@ Options:
   -h, --help               display help for command
 ```
 
+`glsp-server` and `glsp-eclipse-integration` also have a javax variant, released as `prepare custom <x.y.z>.javax`
+from their `javax` branch: the PR targets `javax` and asks for a rebase merge, so the cherry-picked commits stay separate.
+In `glsp-eclipse-integration` the client packages keep the mainline version `<x.y.z>`, the target platforms point at
+the `glsp-server` `<x.y.z>.javax` p2 repository (which must already be published), and the build needs JDK 17.
+
 ### tag
 
 Tags a release after its release PR (from `release-v<version>`, opened by `prepare`) is merged.
@@ -202,6 +207,7 @@ The publishing workflows only accept a tag that GitHub shows as verified, so a p
 deleted again; add your signing key to your GitHub account as a signing key.
 An existing tag on the right commit and an existing GitHub release are skipped, so the command can be rerun.
 The repository is derived from the `origin` remote, so it works the same on a fork.
+A javax version (`<x.y.z>.javax`) is tagged the same way but gets no GitHub release.
 
 ```console
 $ glsp releng tag -h
@@ -210,7 +216,7 @@ Usage: glsp releng tag [options] <version>
 Push the signed release tag v<version> on the merge commit of the release PR, which starts publishing, and create the GitHub release
 
 Arguments:
-  version                  The released version, e.g. 2.9.0
+  version                  The released version, e.g. 2.9.0 or 2.9.0.javax
 
 Options:
   -v, --verbose            Enable verbose (debug) log output (default: false)
