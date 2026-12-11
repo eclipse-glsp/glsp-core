@@ -369,6 +369,9 @@ importers:
       '@eclipse-glsp/server-mcp':
         specifier: workspace:*
         version: link:../../packages/server/server-mcp
+      commander:
+        specifier: ^14.0.0
+        version: 14.0.3
       inversify:
         specifier: ^6.1.3
         version: 6.2.2(reflect-metadata@0.2.2)

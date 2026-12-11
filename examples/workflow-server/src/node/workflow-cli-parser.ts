@@ -21,6 +21,7 @@ import {
     normalizeOrigin,
     SocketLaunchOptions
 } from '@eclipse-glsp/server/node';
+import { InvalidArgumentError } from 'commander';
 
 export interface WorkflowLaunchOptions extends SocketLaunchOptions {
     webSocket: boolean;
@@ -32,8 +33,16 @@ export function createWorkflowCliParser<O extends WorkflowLaunchOptions = Workfl
 ): CliParser<O> {
     const parser = createSocketCliParser<O>(defaultOptions);
     parser.command.option('-w , --webSocket', 'Flag to use websocket launcher instead of default launcher', false);
-    parser.command.option('--allowedOrigins <origins>', 'Comma-separated browser origins accepted in addition to loopback origins', value =>
-        value.split(',').map(normalizeOrigin)
+    parser.command.option(
+        '--allowedOrigins <origins>',
+        'Comma-separated browser origins accepted in addition to loopback origins',
+        value => {
+            try {
+                return value.split(',').map(normalizeOrigin);
+            } catch (error) {
+                throw new InvalidArgumentError(error instanceof Error ? error.message : String(error));
+            }
+        }
     );
     return parser;
 }

@@ -63,6 +63,7 @@
     "@eclipse-glsp/layout-elk": "workspace:*",
     "@eclipse-glsp/server": "workspace:*",
     "@eclipse-glsp/server-mcp": "workspace:*",
+    "commander": "^14.0.0",
     "inversify": "^6.1.3",
     "reflect-metadata": "^0.2.2"
   },
