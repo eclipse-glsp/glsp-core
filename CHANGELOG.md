@@ -1,6 +1,6 @@
 # Eclipse GLSP Changelog
 
-<!-- changelog-generated-up-to: 40d1550d4adde695722b3cd21490c851221a20b4 -->
+<!-- changelog-generated-up-to: 76d8bad3dfcd9e6bcb1ac584ff2f44434fc748af -->
 
 Entries are grouped by component (Protocol, Client, Server, Dev Packages, E2E) per release.
 
@@ -15,6 +15,7 @@ Entries are grouped by component (Protocol, Client, Server, Dev Packages, E2E) p
 - [di] Expose the DI utilities via the `@eclipse-glsp/protocol/di` entry point instead of the compiler output path `@eclipse-glsp/protocol/lib/di` [#22](https://github.com/eclipse-glsp/glsp-core/pull/22)
 - [di] Accept any structural `interfaces.Container` in `initializeContainer`, so containers typed by inversify's ES module entry (e.g. in Theia >= 1.77) can be initialized [#40](https://github.com/eclipse-glsp/glsp-core/pull/40)
 - [di] Fix loading the JSON-RPC proxy module a second time failing on a duplicate Inversify decoration [#26](https://github.com/eclipse-glsp/glsp-core/pull/26)
+- [utils] Add the `escapeHtml` utility to escape untrusted values embedded into markup, such as the `code` of a pre-rendered popup element [#63](https://github.com/eclipse-glsp/glsp-core/pull/63)
 
 #### Potentially Breaking Changes
 
@@ -48,6 +49,10 @@ Entries are grouped by component (Protocol, Client, Server, Dev Packages, E2E) p
     - Clicking one element of a multi-selection without dragging now reduces the selection to that element
 - [diagram] Fix the marker navigation items missing from the context menu [#28](https://github.com/eclipse-glsp/glsp-core/pull/28)
     - `MarkerNavigatorContextMenuItemProvider` is now bound to `TYPES.IContextMenuItemProvider`; rebind customizations there. `TYPES.IContextMenuProvider` is deprecated for context menu item providers
+- [diagram] Render auto-complete and command palette suggestions, validation messages, shortcut labels and marker descriptions as text instead of HTML [#63](https://github.com/eclipse-glsp/glsp-core/pull/63)
+    - Markup in these strings is now shown literally; send plain text instead
+    - For rich popup content, return a `GPreRenderedElement` from a `PopupModelFactory` and escape embedded model data with `escapeHtml`
+    - `AutoCompleteWidget.escapeForRegExp` has been removed; customize suggestion rendering through `renderSuggestions` instead
 
 ### Server
 
@@ -60,8 +65,13 @@ Entries are grouped by component (Protocol, Client, Server, Dev Packages, E2E) p
 - [model] Show an error status with the failure message when a model fails to load, instead of leaving the loading status in place [#60](https://github.com/eclipse-glsp/glsp-core/pull/60)
 - [deps] Raise dependency floors to patched versions: `ws` ^8.23.0 and `fast-json-patch` ^3.1.2 in `@eclipse-glsp/server`, `@modelcontextprotocol/sdk` ^1.32.2, `zod` ^4.6.6 and `@hono/node-server` ^2.1.11 in `@eclipse-glsp/server-mcp` [#50](https://github.com/eclipse-glsp/glsp-core/pull/50)
 - [deps] Declare `@eclipse-glsp/protocol` as a dependency of `@eclipse-glsp/server-mcp`, so pnpm consumers can resolve the types it imports [#50](https://github.com/eclipse-glsp/glsp-core/pull/50)
+- [example] Escape the task properties embedded in the popup of the workflow example with `escapeHtml` [#63](https://github.com/eclipse-glsp/glsp-core/pull/63)
 
 #### Potentially Breaking Changes
+
+- [launch] Only accept WebSocket connections from loopback origins by default and support an optional connection token in `WebSocketServerLauncher` [#64](https://github.com/eclipse-glsp/glsp-core/pull/64)
+    - Browser clients served from another origin must be listed in the new `allowedOrigins` launch option; the workflow example exposes it as `--allowedOrigins`
+    - If a `connectionToken` option or the `GLSP_CONNECTION_TOKEN` environment variable is set, clients have to pass it as the `token` query parameter of the WebSocket URL
 
 ### Dev Packages
 
